@@ -1,62 +1,67 @@
-# ===== ANDROID =====
+# ===== ARCHIVOS DE COMPILACIÓN Y SALIDA DE ANDROID =====
 *.apk
 *.aab
 *.ap_
 *.dex
-
-# Build folders
-/build
-*/build/
-
-# Local config
-local.properties
-
-# Gradle
-.gradle/
-.gradle/*
-gradlew
-gradlew.bat
-
-# Android Studio
-.idea/
-.idea/*
-*.iml
-*.ipr
-*.iws
-
-# Logs
-*.log
-
-# Keystore
-*.jks
-*.keystore
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Generated files
+*.flat
+/build/
+**/build/
 captures/
 .externalNativeBuild/
 .cxx/
+.navigation/
+output.json
 
-# Hilt / KSP / KAPT
-kapt/
-ksp/
-
-# Firebase / secrets (si usas después)
+# ===== CONFIGURACIONES LOCALES Y SECRETOS =====
+local.properties
+secrets.properties
+.env
+.env.*
 google-services.json
 
-# Network / certs (muy importante en tu caso)
+# Certificados y llaves de firma (Keystores / Certs)
+*.jks
+*.keystore
+*.pepk
+*.p12
+*.pfx
 *.cer
 *.pem
 *.crt
 
-# Env files
-.env
+# ===== GRADLE Y KOTLIN =====
+.gradle/
+.kotlin/
+kapt/
+ksp/
+# NOTA: gradlew y gradlew.bat NO se ignoran para permitir la ejecución del Gradle Wrapper en cualquier entorno.
 
-# Database & SQL files
+# ===== ANDROID STUDIO / JETBRAINS IDE / ARTIFACTS LOCALES =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.shelf/
+workspace.xml
+.artifacts/
+
+# ===== REGISTROS Y BASES DE DATOS TEMPORALES =====
+*.log
 *.sql
 *.bak
 *.sqlite
+*.sqlite3
 *.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# ===== SISTEMA OPERATIVO =====
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
