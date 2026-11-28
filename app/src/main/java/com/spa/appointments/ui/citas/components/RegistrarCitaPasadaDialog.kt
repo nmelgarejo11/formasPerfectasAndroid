@@ -2,6 +2,7 @@ package com.spa.appointments.ui.citas.components
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -697,6 +698,15 @@ fun RegistrarCitaPasadaDialog(
                             }
                         }
                     }
+
+                    if (!horaFin.isAfter(horaInicio)) {
+                        Text(
+                            text = "⚠️ La hora de fin debe ser posterior a la hora de inicio",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 11.sp
+                        )
+                    }
                 }
 
                 // ── 4. Método de Pago ────────────────────────────────────────
@@ -915,8 +925,10 @@ fun RegistrarCitaPasadaDialog(
             { _, hourOfDay, minute ->
                 val nuevaHoraInicio = LocalTime.of(hourOfDay, minute)
                 horaInicio = nuevaHoraInicio
-                if (!horaFinEditadaManualmente) {
+                // Si la hora de fin no era estrictamente posterior o si no fue editada manualmente, reajustar horaFin
+                if (!horaFinEditadaManualmente || !horaFin.isAfter(nuevaHoraInicio)) {
                     horaFin = nuevaHoraInicio.plusMinutes(duracionTotalMinutos.toLong())
+                    horaFinEditadaManualmente = false
                 }
                 mostrarTimePickerInicio = false
             },
@@ -934,8 +946,19 @@ fun RegistrarCitaPasadaDialog(
         val tpd = TimePickerDialog(
             context,
             { _, hourOfDay, minute ->
-                horaFin = LocalTime.of(hourOfDay, minute)
-                horaFinEditadaManualmente = true
+                val nuevaHoraFin = LocalTime.of(hourOfDay, minute)
+                if (!nuevaHoraFin.isAfter(horaInicio)) {
+                    Toast.makeText(
+                        context,
+                        "La hora fin debe ser posterior a la hora de inicio (${formatearHora12h(horaInicio)})",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    horaFin = horaInicio.plusMinutes(duracionTotalMinutos.toLong())
+                    horaFinEditadaManualmente = false
+                } else {
+                    horaFin = nuevaHoraFin
+                    horaFinEditadaManualmente = true
+                }
                 mostrarTimePickerFin = false
             },
             horaFin.hour,
