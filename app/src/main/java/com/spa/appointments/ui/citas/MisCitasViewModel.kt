@@ -264,15 +264,16 @@ class MisCitasViewModel @Inject constructor(
 
     fun finalizarCita(
         idCita: Int,
-        idMetodoPago: Int,
+        idMetodoPago: Int? = null,
         idMetodoPagoDetalle: Int? = null,
         precioFinal: Double? = null,
-        observaciones: String? = null
+        observaciones: String? = null,
+        pagos: List<com.spa.appointments.domain.model.PagoItemRequest>? = null
     ) {
         viewModelScope.launch {
             _accionState.value = AccionUiState.Loading
             try {
-                val resp = repo.finalizarCita(idCita, idMetodoPago, idMetodoPagoDetalle, precioFinal, observaciones)
+                val resp = repo.finalizarCita(idCita, idMetodoPago, idMetodoPagoDetalle, precioFinal, observaciones, pagos)
                 if (resp.ok) { _accionState.value = AccionUiState.Success(resp.mensaje); cargar() }
                 else           _accionState.value = AccionUiState.Error(resp.mensaje)
             } catch (e: Exception) {

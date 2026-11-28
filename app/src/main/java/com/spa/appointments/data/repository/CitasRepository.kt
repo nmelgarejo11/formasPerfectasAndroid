@@ -79,10 +79,11 @@ class CitasRepository @Inject constructor(
 
     suspend fun finalizarCita(
         idCita: Int,
-        idMetodoPago: Int,
-        idMetodoPagoDetalle: Int?,
+        idMetodoPago: Int? = null,
+        idMetodoPagoDetalle: Int? = null,
         precioFinal: Double? = null,
-        observaciones: String? = null
+        observaciones: String? = null,
+        pagos: List<PagoItemRequest>? = null
     ): AccionCitaResponse {
         val resp = api.finalizarCita(
             FinalizarCitaRequest(
@@ -90,7 +91,8 @@ class CitasRepository @Inject constructor(
                 idMetodoPago = idMetodoPago,
                 idMetodoPagoDetalle = idMetodoPagoDetalle,
                 precioFinal = if (precioFinal != null && precioFinal < 0.0) null else precioFinal,
-                observaciones = observaciones
+                observaciones = observaciones,
+                pagos = pagos
             )
         )
         return AccionCitaResponse(ok = resp.ok, mensaje = resp.mensaje)

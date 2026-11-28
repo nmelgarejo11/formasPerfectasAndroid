@@ -42,8 +42,11 @@ import com.spa.appointments.R
 import com.spa.appointments.domain.model.Cita
 import com.spa.appointments.domain.model.Cliente
 import com.spa.appointments.domain.model.EstadoCita
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.spa.appointments.domain.model.MetodoPago
 import com.spa.appointments.domain.model.MetodoPagoDetalle
+import com.spa.appointments.domain.model.PagoItemRequest
 import com.spa.appointments.domain.model.Profesional
 import com.spa.appointments.domain.model.ServicioCita
 import com.spa.appointments.domain.model.SlotDisponible
@@ -119,7 +122,7 @@ fun MisCitasScreen(
         onFechaCalendarioChange   = { vm.setFechaCalendario(it) },
         onCancelarCita            = { vm.cancelarCita(it) },
         onReagendarCitaDirecto    = { id, idProf, ini, fin, idServ, ignorar -> vm.reagendarCitaDirecto(id, idProf, ini, fin, idServ, ignorar) },
-        onFinalizarCita           = { idCita, idMetodo, idDetalle, pFinal, obs -> vm.finalizarCita(idCita, idMetodo, idDetalle, pFinal, obs) },
+        onFinalizarCita           = { idCita, idMetodo, idDetalle, pFinal, obs, pagos -> vm.finalizarCita(idCita, idMetodo, idDetalle, pFinal, obs, pagos) },
         onAsignarCitaGrupal       = { idCita, ids, ini, fin -> vm.asignarCitaGrupal(idCita, ids, ini, fin) },
         onCargarDisponibilidad    = { idProf, idSede, fecha, duracion, idCitaExcluir -> vm.cargarDisponibilidad(idProf, idSede, fecha, duracion, idCitaExcluir) },
         onBuscarClientes          = { query -> vm.buscarClientes(query) },
@@ -163,7 +166,7 @@ fun MisCitasContent(
     onFechaCalendarioChange:   (LocalDate) -> Unit,
     onCancelarCita:            (Int) -> Unit,
     onReagendarCitaDirecto:    (idCita: Int, idProfesional: Int, inicioIso: String, finIso: String, idServicio: Int?, ignorarOcupacion: Boolean) -> Unit,
-    onFinalizarCita:           (idCita: Int, idMetodo: Int, idDetalle: Int?, precioFinal: Double?, observaciones: String?) -> Unit,
+    onFinalizarCita:           (idCita: Int, idMetodo: Int?, idDetalle: Int?, precioFinal: Double?, observaciones: String?, pagos: List<PagoItemRequest>?) -> Unit,
     onAsignarCitaGrupal:       (idCita: Int, idsProfesionales: List<Int>?, fechaInicio: String?, fechaFin: String?) -> Unit,
     onCargarDisponibilidad:    (idProfesional: Int, idSede: Int, fecha: String, duracion: Int, idCitaExcluir: Int?) -> Unit,
     onBuscarClientes:          (String) -> Unit,
@@ -316,14 +319,15 @@ fun MisCitasContent(
         FinalizarCitaDialog(
             metodos = metodosPago,
             precioSugerido = citaAccion!!.total ?: 0.0,
-            onConfirm = { idMetodo, idDetalle, pFinal, obs ->
+            onConfirm = { idMetodo, idDetalle, pFinal, obs, pagos ->
                 mostrarFinalizar = false
                 onFinalizarCita(
                     citaAccion!!.id,
                     idMetodo,
                     idDetalle,
                     pFinal,
-                    obs
+                    obs,
+                    pagos
                 )
             },
             onDismiss = {
@@ -1419,6 +1423,18 @@ private fun EmptyMisCitas(
     }
 }
 
+// ─── Item Auxiliar para filas de pago mixto ─────────────────────────
+private class FilaPagoState(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    metodoInicial: MetodoPago? = null,
+    detalleInicial: MetodoPagoDetalle? = null,
+    montoInicial: String = ""
+) {
+    var metodo by mutableStateOf(metodoInicial)
+    var detalle by mutableStateOf(detalleInicial)
+    var montoText by mutableStateOf(montoInicial)
+}
+
 // ─── Diálogo: FinalizarCitaDialog ─────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1426,17 +1442,53 @@ private fun EmptyMisCitas(
 private fun FinalizarCitaDialog(
     metodos:        List<MetodoPago>,
     precioSugerido: Double,
-    onConfirm:      (idMetodo: Int, idDetalle: Int?, precioFinal: Double?, observaciones: String?) -> Unit,
+    onConfirm:      (idMetodo: Int?, idDetalle: Int?, precioFinal: Double?, observaciones: String?, pagos: List<PagoItemRequest>?) -> Unit,
     onDismiss:      () -> Unit
 ) {
+    var esPagoMixto by remember { mutableStateOf(false) }
+
+    // Pago Único
     var seleccionado        by remember { mutableStateOf<MetodoPago?>(null) }
     var detalleSeleccionado by remember { mutableStateOf<MetodoPagoDetalle?>(null) }
-    var precioFinalText     by remember(precioSugerido) {
+    var expanded            by remember { mutableStateOf(false) }
+    var expandedDetalle     by remember { mutableStateOf(false) }
+
+    // General
+    var precioFinalText by remember(precioSugerido) {
         mutableStateOf(if (precioSugerido >= 0) String.format(Locale.US, "%.0f", precioSugerido) else "")
     }
     var observacionesText by remember { mutableStateOf("") }
-    var expanded          by remember { mutableStateOf(false) }
-    var expandedDetalle   by remember { mutableStateOf(false) }
+
+    // Pago Mixto: Lista dinámica de pagos
+    val lineasPago = remember { mutableStateListOf<FilaPagoState>() }
+
+    LaunchedEffect(Unit) {
+        if (lineasPago.isEmpty()) {
+            lineasPago.add(
+                FilaPagoState(
+                    montoInicial = if (precioSugerido >= 0) String.format(Locale.US, "%.0f", precioSugerido) else ""
+                )
+            )
+        }
+    }
+
+    // Cálculos de totales para Pago Mixto
+    val totalCobrado = remember(precioFinalText) { precioFinalText.toDoubleOrNull() ?: 0.0 }
+    val totalAbonado = lineasPago.sumOf { it.montoText.toDoubleOrNull() ?: 0.0 }
+    val restante = totalCobrado - totalAbonado
+    val esMontoExacto = kotlin.math.abs(restante) < 0.01
+
+    // Validaciones de habilitación
+    val esValido = if (!esPagoMixto) {
+        seleccionado != null && (seleccionado?.detalles?.isEmpty() == true || detalleSeleccionado != null)
+    } else {
+        lineasPago.isNotEmpty() &&
+                lineasPago.all { fila ->
+                    fila.metodo != null &&
+                            (fila.metodo?.detalles?.isEmpty() == true || fila.detalle != null) &&
+                            (fila.montoText.toDoubleOrNull() ?: 0.0) > 0.0
+                } && esMontoExacto
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1468,80 +1520,40 @@ private fun FinalizarCitaDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // 1. Método de Pago
-                Text(
-                    text       = "Método de Pago *",
-                    style      = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                ExposedDropdownMenuBox(
-                    expanded         = expanded,
-                    onExpandedChange = { expanded = it }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Selector Tipo de Pago: Único vs Mixto / Dividido
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
-                        value        = seleccionado?.nombre ?: "Seleccionar método...",
-                        onValueChange = {},
-                        readOnly     = true,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                        modifier     = Modifier.menuAnchor().fillMaxWidth(),
-                        shape        = RoundedCornerShape(12.dp)
+                    FilterChip(
+                        selected = !esPagoMixto,
+                        onClick = { esPagoMixto = false },
+                        label = { Text("Pago Único", fontSize = 12.sp) },
+                        leadingIcon = if (!esPagoMixto) {
+                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null,
+                        modifier = Modifier.weight(1f)
                     )
-                    ExposedDropdownMenu(
-                        expanded         = expanded,
-                        onDismissRequest = { expanded = false }
-                    ) {
-                        metodos.forEach { mp ->
-                            DropdownMenuItem(
-                                text    = { Text(mp.nombre) },
-                                onClick = {
-                                    seleccionado        = mp
-                                    detalleSeleccionado = null
-                                    expanded            = false
-                                }
-                            )
-                        }
-                    }
+                    FilterChip(
+                        selected = esPagoMixto,
+                        onClick = { esPagoMixto = true },
+                        label = { Text("Pago Mixto", fontSize = 12.sp) },
+                        leadingIcon = if (esPagoMixto) {
+                            { Icon(Icons.Default.CallSplit, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
-                if (seleccionado?.detalles?.isNotEmpty() == true) {
-                    Text(
-                        text  = "Detalle de pago *",
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                    ExposedDropdownMenuBox(
-                        expanded         = expandedDetalle,
-                        onExpandedChange = { expandedDetalle = it }
-                    ) {
-                        OutlinedTextField(
-                            value        = detalleSeleccionado?.nombre ?: "Seleccionar detalle...",
-                            onValueChange = {},
-                            readOnly     = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedDetalle) },
-                            modifier     = Modifier.menuAnchor().fillMaxWidth(),
-                            shape        = RoundedCornerShape(12.dp)
-                        )
-                        ExposedDropdownMenu(
-                            expanded         = expandedDetalle,
-                            onDismissRequest = { expandedDetalle = false }
-                        ) {
-                            (seleccionado?.detalles ?: emptyList()).forEach { detalle ->
-                                DropdownMenuItem(
-                                    text    = { Text(detalle.nombre) },
-                                    onClick = {
-                                        detalleSeleccionado = detalle
-                                        expandedDetalle     = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 2. Precio Final Cobrado (Editable)
+                // 1. Precio Final Cobrado
                 Text(
-                    text       = "Precio Final Cobrado ($):",
+                    text       = "Precio Final Total ($):",
                     style      = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1555,7 +1567,256 @@ private fun FinalizarCitaDialog(
                     singleLine      = true
                 )
 
-                // 3. Observaciones
+                if (!esPagoMixto) {
+                    // ── MODO PAGO ÚNICO ──
+                    Text(
+                        text       = "Método de Pago *",
+                        style      = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    ExposedDropdownMenuBox(
+                        expanded         = expanded,
+                        onExpandedChange = { expanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value        = seleccionado?.nombre ?: "Seleccionar método...",
+                            onValueChange = {},
+                            readOnly     = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                            modifier     = Modifier.menuAnchor().fillMaxWidth(),
+                            shape        = RoundedCornerShape(12.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded         = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            metodos.forEach { mp ->
+                                DropdownMenuItem(
+                                    text    = { Text(mp.nombre) },
+                                    onClick = {
+                                        seleccionado        = mp
+                                        detalleSeleccionado = null
+                                        expanded            = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (seleccionado?.detalles?.isNotEmpty() == true) {
+                        Text(
+                            text  = "Detalle de pago *",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        ExposedDropdownMenuBox(
+                            expanded         = expandedDetalle,
+                            onExpandedChange = { expandedDetalle = it }
+                        ) {
+                            OutlinedTextField(
+                                value        = detalleSeleccionado?.nombre ?: "Seleccionar detalle...",
+                                onValueChange = {},
+                                readOnly     = true,
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedDetalle) },
+                                modifier     = Modifier.menuAnchor().fillMaxWidth(),
+                                shape        = RoundedCornerShape(12.dp)
+                            )
+                            ExposedDropdownMenu(
+                                expanded         = expandedDetalle,
+                                onDismissRequest = { expandedDetalle = false }
+                            ) {
+                                (seleccionado?.detalles ?: emptyList()).forEach { detalle ->
+                                    DropdownMenuItem(
+                                        text    = { Text(detalle.nombre) },
+                                        onClick = {
+                                            detalleSeleccionado = detalle
+                                            expandedDetalle     = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // ── MODO PAGO MIXTO / DIVIDIDO ──
+                    Text(
+                        text       = "Desglose de Medios de Pago *",
+                        style      = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    lineasPago.forEachIndexed { index, fila ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Pago #${index + 1}",
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    if (lineasPago.size > 1) {
+                                        IconButton(
+                                            onClick = { lineasPago.removeAt(index) },
+                                            modifier = Modifier.size(24.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Eliminar",
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                var expMetodo by remember { mutableStateOf(false) }
+                                ExposedDropdownMenuBox(
+                                    expanded = expMetodo,
+                                    onExpandedChange = { expMetodo = it }
+                                ) {
+                                    OutlinedTextField(
+                                        value = fila.metodo?.nombre ?: "Seleccionar método...",
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expMetodo) },
+                                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    ExposedDropdownMenu(
+                                        expanded = expMetodo,
+                                        onDismissRequest = { expMetodo = false }
+                                    ) {
+                                        metodos.forEach { mp ->
+                                            DropdownMenuItem(
+                                                text = { Text(mp.nombre) },
+                                                onClick = {
+                                                    fila.metodo = mp
+                                                    fila.detalle = null
+                                                    expMetodo = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (fila.metodo?.detalles?.isNotEmpty() == true) {
+                                    var expDetalle by remember { mutableStateOf(false) }
+                                    ExposedDropdownMenuBox(
+                                        expanded = expDetalle,
+                                        onExpandedChange = { expDetalle = it }
+                                    ) {
+                                        OutlinedTextField(
+                                            value = fila.detalle?.nombre ?: "Seleccionar detalle...",
+                                            onValueChange = {},
+                                            readOnly = true,
+                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expDetalle) },
+                                            modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                            shape = RoundedCornerShape(8.dp)
+                                        )
+                                        ExposedDropdownMenu(
+                                            expanded = expDetalle,
+                                            onDismissRequest = { expDetalle = false }
+                                        ) {
+                                            (fila.metodo?.detalles ?: emptyList()).forEach { det ->
+                                                DropdownMenuItem(
+                                                    text = { Text(det.nombre) },
+                                                    onClick = {
+                                                        fila.detalle = det
+                                                        expDetalle = false
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                OutlinedTextField(
+                                    value = fila.montoText,
+                                    onValueChange = { fila.montoText = it.filter { c -> c.isDigit() || c == '.' } },
+                                    label = { Text("Monto ($)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(8.dp),
+                                    singleLine = true
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { lineasPago.add(FilaPagoState()) },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Agregar otro medio de pago")
+                    }
+
+                    // Card Resumen del Pago Mixto
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (esMontoExacto && totalCobrado > 0)
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        else
+                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Total a cobrar:", style = MaterialTheme.typography.bodySmall)
+                                Text("$${"%,.0f".format(totalCobrado)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Suma abonos:", style = MaterialTheme.typography.bodySmall)
+                                Text("$${"%,.0f".format(totalAbonado)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                            }
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            if (esMontoExacto && totalCobrado > 0) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Pago cubierto completamente", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else if (restante > 0) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Falta por asignar: $${"%,.0f".format(restante)}", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Excede el total por: $${"%,.0f".format(-restante)}", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Observaciones
                 Text(
                     text       = "Observaciones de finalización (opcional):",
                     style      = MaterialTheme.typography.labelMedium,
@@ -1576,16 +1837,33 @@ private fun FinalizarCitaDialog(
             Button(
                 onClick  = {
                     val pFinal = precioFinalText.toDoubleOrNull()
-                    seleccionado?.let {
+                    val obs = observacionesText.trim().ifEmpty { null }
+                    if (!esPagoMixto) {
                         onConfirm(
-                            it.id,
+                            seleccionado?.id,
                             detalleSeleccionado?.id,
                             pFinal,
-                            observacionesText.trim().ifEmpty { null }
+                            obs,
+                            null
+                        )
+                    } else {
+                        val listaPagos = lineasPago.map { fila ->
+                            PagoItemRequest(
+                                idMetodoPago = fila.metodo!!.id,
+                                idMetodoPagoDetalle = fila.detalle?.id,
+                                monto = fila.montoText.toDoubleOrNull() ?: 0.0
+                            )
+                        }
+                        onConfirm(
+                            null,
+                            null,
+                            pFinal,
+                            obs,
+                            listaPagos
                         )
                     }
                 },
-                enabled  = seleccionado != null && (seleccionado?.detalles?.isEmpty() == true || detalleSeleccionado != null),
+                enabled  = esValido,
                 shape    = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
                 colors   = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
@@ -2021,7 +2299,7 @@ private fun MisCitasPreviewLoading() {
             onFechaCalendarioChange   = {},
             onCancelarCita            = {},
             onReagendarCitaDirecto    = { _, _, _, _, _, _ -> },
-            onFinalizarCita           = { _, _, _, _, _ -> },
+            onFinalizarCita           = { _, _, _, _, _, _ -> },
             onAsignarCitaGrupal       = { _, _, _, _ -> },
             onCargarDisponibilidad    = { _, _, _, _, _ -> },
             onBuscarClientes          = {},
@@ -2060,7 +2338,7 @@ private fun MisCitasPreviewEmptySinFiltros() {
             onFechaCalendarioChange   = {},
             onCancelarCita            = {},
             onReagendarCitaDirecto    = { _, _, _, _, _, _ -> },
-            onFinalizarCita           = { _, _, _, _, _ -> },
+            onFinalizarCita           = { _, _, _, _, _, _ -> },
             onAsignarCitaGrupal       = { _, _, _, _ -> },
             onCargarDisponibilidad    = { _, _, _, _, _ -> },
             onBuscarClientes          = {},
@@ -2099,7 +2377,7 @@ private fun MisCitasPreviewEmptyConFiltros() {
             onFechaCalendarioChange   = {},
             onCancelarCita            = {},
             onReagendarCitaDirecto    = { _, _, _, _, _, _ -> },
-            onFinalizarCita           = { _, _, _, _, _ -> },
+            onFinalizarCita           = { _, _, _, _, _, _ -> },
             onAsignarCitaGrupal       = { _, _, _, _ -> },
             onCargarDisponibilidad    = { _, _, _, _, _ -> },
             onBuscarClientes          = {},
@@ -2138,7 +2416,7 @@ private fun MisCitasPreviewError() {
             onFechaCalendarioChange   = {},
             onCancelarCita            = {},
             onReagendarCitaDirecto    = { _, _, _, _, _, _ -> },
-            onFinalizarCita           = { _, _, _, _, _ -> },
+            onFinalizarCita           = { _, _, _, _, _, _ -> },
             onAsignarCitaGrupal       = { _, _, _, _ -> },
             onCargarDisponibilidad    = { _, _, _, _, _ -> },
             onBuscarClientes          = {},
@@ -2177,7 +2455,7 @@ private fun MisCitasPreviewSuccess() {
             onFechaCalendarioChange   = {},
             onCancelarCita            = {},
             onReagendarCitaDirecto    = { _, _, _, _, _, _ -> },
-            onFinalizarCita           = { _, _, _, _, _ -> },
+            onFinalizarCita           = { _, _, _, _, _, _ -> },
             onAsignarCitaGrupal       = { _, _, _, _ -> },
             onCargarDisponibilidad    = { _, _, _, _, _ -> },
             onBuscarClientes          = {},
