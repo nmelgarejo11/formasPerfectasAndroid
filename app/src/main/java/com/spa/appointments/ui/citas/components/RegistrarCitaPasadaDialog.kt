@@ -101,10 +101,13 @@ fun RegistrarCitaPasadaDialog(
     var mostrarTimePickerInicio by remember { mutableStateOf(false) }
     var mostrarTimePickerFin by remember { mutableStateOf(false) }
 
-    // Filtrados dinámicos de Servicios (Mostrar solo nombre)
+    // Filtrados dinámicos de Servicios (Búsqueda por nombre y categoría)
     val serviciosFiltrados = remember(servicios, busquedaServicio) {
         if (busquedaServicio.isBlank()) servicios
-        else servicios.filter { it.nombre.contains(busquedaServicio, ignoreCase = true) }
+        else servicios.filter {
+            it.nombre.contains(busquedaServicio, ignoreCase = true) ||
+                    it.categoria.contains(busquedaServicio, ignoreCase = true)
+        }
     }
 
     // Duración total acumulada de los servicios seleccionados
@@ -376,6 +379,57 @@ fun RegistrarCitaPasadaDialog(
                                 }
                             }
 
+                            // Sub-fila de badges: Categoría, Precio y Duración
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (item.servicio.categoria.isNotBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                    ) {
+                                        Text(
+                                            text = item.servicio.categoria.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        text = "$%,.0f".format(item.servicio.precioBase),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Schedule,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(11.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(
+                                        text = "${item.servicio.duracionMinutos} min",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 10.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
                             // Selector de Profesional validado para este servicio
                             var expProfItem by remember { mutableStateOf(false) }
                             ExposedDropdownMenuBox(
@@ -444,7 +498,7 @@ fun RegistrarCitaPasadaDialog(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 130.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp)
                         ) {
                             LazyColumn(modifier = Modifier.padding(2.dp)) {
                                 items(serviciosFiltrados) { serv ->
@@ -465,15 +519,51 @@ fun RegistrarCitaPasadaDialog(
                                     ) {
                                         Icon(
                                             Icons.Default.Spa, null,
-                                            modifier = Modifier.size(16.dp),
+                                            modifier = Modifier.size(18.dp),
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                         Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            text = serv.nombre,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = serv.nombre,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                if (serv.categoria.isNotBlank()) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(6.dp),
+                                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                                    ) {
+                                                        Text(
+                                                            text = serv.categoria.uppercase(),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontSize = 9.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                        )
+                                                    }
+                                                }
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = MaterialTheme.colorScheme.primaryContainer
+                                                ) {
+                                                    Text(
+                                                        text = "$%,.0f".format(serv.precioBase),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                                 }
