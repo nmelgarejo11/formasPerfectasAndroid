@@ -54,3 +54,9 @@ google-services.json
 
 # Env files
 .env
+
+# Database & SQL files
+*.sql
+*.bak
+*.sqlite
+*.db
