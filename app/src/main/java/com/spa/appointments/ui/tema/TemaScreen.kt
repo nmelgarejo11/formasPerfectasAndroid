@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.spa.appointments.R
+import com.spa.appointments.ui.components.AppSnackbarHost
 
 // ─── Screen Principal ─────────────────────────────────────────────────────────
 
@@ -112,16 +113,7 @@ fun TemaScreen(
                 )
             }
         },
-        snackbarHost = {
-            SnackbarHost(snackbarHostState) { data ->
-                Snackbar(
-                    snackbarData   = data,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor   = Color.White,
-                    shape          = RoundedCornerShape(12.dp)
-                )
-            }
-        }
+        snackbarHost = { AppSnackbarHost(snackbarHostState) }
     ) { padding ->
 
         if (state.cargando) {

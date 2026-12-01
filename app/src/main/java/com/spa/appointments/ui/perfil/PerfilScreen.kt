@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.spa.appointments.core.theme.ThemeMode
 import com.spa.appointments.domain.model.ActualizarPerfilRequest
+import com.spa.appointments.ui.components.AppSnackbarHost
 
 // ─── Screen Principal ─────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ fun PerfilScreen(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost(snackbarHostState) }
     ) { padding ->
 
         when (val state = uiState) {

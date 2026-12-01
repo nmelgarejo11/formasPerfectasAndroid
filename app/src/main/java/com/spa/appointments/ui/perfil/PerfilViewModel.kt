@@ -51,9 +51,11 @@ class PerfilViewModel @Inject constructor(
 
     init { cargarPerfil() }
 
-    fun cargarPerfil() {
+    fun cargarPerfil(mostrarLoadingUI: Boolean = true) {
         viewModelScope.launch {
-            _uiState.value = PerfilUiState.Loading
+            if (mostrarLoadingUI) {
+                _uiState.value = PerfilUiState.Loading
+            }
             repository.obtenerPerfil()
                 .onSuccess { _uiState.value = PerfilUiState.Success(it) }
                 .onFailure { _uiState.value = PerfilUiState.Error(ApiErrorMapper.parsearMensajeError(it)) }
@@ -66,7 +68,7 @@ class PerfilViewModel @Inject constructor(
             repository.actualizarPerfil(request)
                 .onSuccess {
                     _actionState.value = PerfilActionState.Success
-                    cargarPerfil()
+                    cargarPerfil(mostrarLoadingUI = false)
                 }
                 .onFailure {
                     _actionState.value = PerfilActionState.Error(ApiErrorMapper.parsearMensajeError(it))
@@ -80,7 +82,7 @@ class PerfilViewModel @Inject constructor(
             repository.subirFoto(uri, context)
                 .onSuccess {
                     _actionState.value = PerfilActionState.Success
-                    cargarPerfil()
+                    cargarPerfil(mostrarLoadingUI = false)
                 }
                 .onFailure {
                     _actionState.value = PerfilActionState.Error(ApiErrorMapper.parsearMensajeError(it))
