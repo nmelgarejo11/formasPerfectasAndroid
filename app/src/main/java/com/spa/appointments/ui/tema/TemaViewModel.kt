@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spa.appointments.core.theme.TemaStore
 import com.spa.appointments.data.remote.TemaEmpresaRequest
+import com.spa.appointments.domain.model.TemaEmpresa
 import com.spa.appointments.domain.repository.TemaRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,20 +114,29 @@ class TemaViewModel @Inject constructor(
             repository.actualizarTema(request)
                 .onSuccess {
                     // Actualizar TemaStore con los nuevos valores
-                    TemaStore.getTema()?.let { temaActual ->
-                        TemaStore.setTema(
-                            temaActual.copy(
-                                colorPrimario   = request.colorPrimario,
-                                colorSecundario = request.colorSecundario,
-                                colorTerciario  = request.colorTerciario,
-                                nombreApp       = request.nombreApp,
-                                slogan          = request.slogan,
-                                mensajeWhatsApp = request.mensajeWhatsApp,
-                                nit             = request.nit,
-                                razonSocial     = request.razonSocial
-                            )
-                        )
-                    }
+                    val temaActual = TemaStore.getTema()
+                    val nuevoTema = temaActual?.copy(
+                        colorPrimario   = request.colorPrimario,
+                        colorSecundario = request.colorSecundario,
+                        colorTerciario  = request.colorTerciario,
+                        nombreApp       = request.nombreApp,
+                        slogan          = request.slogan,
+                        mensajeWhatsApp = request.mensajeWhatsApp,
+                        nit             = request.nit,
+                        razonSocial     = request.razonSocial
+                    ) ?: TemaEmpresa(
+                        colorPrimario   = request.colorPrimario,
+                        colorSecundario = request.colorSecundario,
+                        colorTerciario  = request.colorTerciario,
+                        logoUrl         = null,
+                        nombreApp       = request.nombreApp,
+                        slogan          = request.slogan,
+                        nombreEmpresa   = request.nombreApp,
+                        mensajeWhatsApp = request.mensajeWhatsApp,
+                        nit             = request.nit,
+                        razonSocial     = request.razonSocial
+                    )
+                    TemaStore.setTema(nuevoTema)
                     _uiState.update { it.copy(guardando = false, exito = true) }
                 }
                 .onFailure { e ->

@@ -112,7 +112,16 @@ fun TemaScreen(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData   = data,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor   = Color.White,
+                    shape          = RoundedCornerShape(12.dp)
+                )
+            }
+        }
     ) { padding ->
 
         if (state.cargando) {

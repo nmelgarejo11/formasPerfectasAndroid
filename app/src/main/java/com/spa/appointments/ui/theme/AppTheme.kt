@@ -49,11 +49,15 @@ fun AppDynamicTheme(
         surfaceVariant       = Color(0xFFF5F5F5),  // fondo suave
         onSurfaceVariant     = Color(0xFF49454F),  // texto secundario
         outline              = Color(0xFF79747E),
-
+        inverseSurface       = Color(0xFF313033),
+        inverseOnSurface     = Color(0xFFF4EFF4),
+        inversePrimary       = colorPrimario,
+        surfaceContainerLow  = Color(0xFFF7F2FA),
+        surfaceContainer     = Color(0xFFF3EDF7),
+        surfaceContainerHigh = Color(0xFFECE6F0)
     )
 
     val darkColors = darkColorScheme(
-        //primary              = colorPrimario.copy(alpha = 0.8f),
         primary              = colorPrimario,
         onPrimary            = Color.White,
         primaryContainer     = colorPrimario.copy(alpha = 0.2f),
@@ -66,9 +70,15 @@ fun AppDynamicTheme(
         onBackground         = Color(0xFFE6E1E5),
         surface              = Color(0xFF1C1B1F),
         onSurface            = Color(0xFFE6E1E5),
-        surfaceVariant       = Color(0xFF2A2830),//Color(0xFF49454F),
+        surfaceVariant       = Color(0xFF2A2830),
         onSurfaceVariant     = Color(0xFFCAC4D0),
-        outline              = Color(0xFF938F99)
+        outline              = Color(0xFF938F99),
+        inverseSurface       = Color(0xFFE6E1E5),
+        inverseOnSurface     = Color(0xFF313033),
+        inversePrimary       = colorPrimario,
+        surfaceContainerLow  = Color(0xFF1D1B20),
+        surfaceContainer     = Color(0xFF211F26),
+        surfaceContainerHigh = Color(0xFF2B2930)
     )
 
     MaterialTheme(
