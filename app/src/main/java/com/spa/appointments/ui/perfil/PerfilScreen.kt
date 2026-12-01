@@ -44,6 +44,7 @@ import coil.compose.AsyncImage
 import com.spa.appointments.core.theme.ThemeMode
 import com.spa.appointments.domain.model.ActualizarPerfilRequest
 import com.spa.appointments.ui.components.AppSnackbarHost
+import kotlinx.coroutines.launch
 
 // ─── Screen Principal ─────────────────────────────────────────────────────────
 
@@ -80,19 +81,20 @@ fun PerfilScreen(
         initialized       = true
     }
 
+    val scope             = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(actionState) {
         when (val state = actionState) {
             is PerfilActionState.Success -> {
-                viewModel.resetActionState()
                 clave = ""
-                snackbarHostState.showSnackbar("Perfil guardado correctamente")
+                scope.launch { snackbarHostState.showSnackbar("Perfil guardado correctamente") }
+                viewModel.resetActionState()
             }
             is PerfilActionState.Error -> {
-                val msg = state.mensaje.ifBlank { "Ocurrió un error al guardar" }
+                val msg = state.mensaje.ifBlank { "Error al conectar con el servidor" }
+                scope.launch { snackbarHostState.showSnackbar(msg) }
                 viewModel.resetActionState()
-                snackbarHostState.showSnackbar(msg)
             }
             else -> Unit
         }

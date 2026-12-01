@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.spa.appointments.R
 import com.spa.appointments.ui.components.AppSnackbarHost
+import kotlinx.coroutines.launch
 
 // ─── Screen Principal ─────────────────────────────────────────────────────────
 
@@ -44,17 +45,18 @@ fun TemaScreen(
     viewModel: TemaViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val scope             = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.exito) {
         if (state.exito) {
-            snackbarHostState.showSnackbar("Tema actualizado correctamente")
+            scope.launch { snackbarHostState.showSnackbar("Tema actualizado correctamente") }
             viewModel.limpiarExito()
         }
     }
     LaunchedEffect(state.error) {
         state.error?.let {
-            snackbarHostState.showSnackbar("Error: $it")
+            scope.launch { snackbarHostState.showSnackbar("Error: $it") }
             viewModel.limpiarError()
         }
     }

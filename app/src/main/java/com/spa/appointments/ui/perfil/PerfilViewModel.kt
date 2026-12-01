@@ -65,13 +65,27 @@ class PerfilViewModel @Inject constructor(
     fun actualizarPerfil(request: ActualizarPerfilRequest) {
         viewModelScope.launch {
             _actionState.value = PerfilActionState.Loading
-            repository.actualizarPerfil(request)
+
+            // Sanitizar colorProfesional a formato 7 caracteres (#RRGGBB) para SQL Server VARCHAR(7)
+            val colorLimpio = request.colorProfesional?.let { hex ->
+                val clean = hex.trim().trimStart('#')
+                if (clean.length >= 6) "#" + clean.takeLast(6) else "#" + clean.padStart(6, '0')
+            }
+            val requestLimpio = request.copy(colorProfesional = colorLimpio)
+
+            repository.actualizarPerfil(requestLimpio)
                 .onSuccess {
                     _actionState.value = PerfilActionState.Success
                     cargarPerfil(mostrarLoadingUI = false)
                 }
-                .onFailure {
-                    _actionState.value = PerfilActionState.Error(ApiErrorMapper.parsearMensajeError(it))
+                .onFailure { e ->
+                    val msgParsed = ApiErrorMapper.parsearMensajeError(e)
+                    val msgFinal = if (msgParsed.isNotBlank() && !msgParsed.startsWith("Ocurrió un error")) {
+                        msgParsed
+                    } else {
+                        e.message ?: e.javaClass.simpleName
+                    }
+                    _actionState.value = PerfilActionState.Error(msgFinal)
                 }
         }
     }

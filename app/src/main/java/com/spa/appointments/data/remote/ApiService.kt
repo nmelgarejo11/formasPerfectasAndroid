@@ -141,8 +141,8 @@ interface ApiService {
     @GET("Tema")
     suspend fun getTemaEmpresa(): TemaEmpresa
 
-    @PUT("Tema")
-    suspend fun actualizarTema(@Body request: TemaEmpresaRequest): Response<Unit>
+    @POST("Tema")
+    suspend fun actualizarTema(@Body request: TemaEmpresaRequest): Response<ResponseBody>
 
     // ── Notificaciones ────────────────────────────
     @POST("Notificaciones/registrar-token")
@@ -175,8 +175,8 @@ interface ApiService {
     @GET("Perfil")
     suspend fun obtenerPerfil(): Response<Perfil>
 
-    @PUT("Perfil")
-    suspend fun actualizarPerfil(@Body request: ActualizarPerfilRequest): Response<Unit>
+    @POST("Perfil")
+    suspend fun actualizarPerfil(@Body request: ActualizarPerfilRequest): Response<ResponseBody>
 
     @Multipart
     @POST("Perfil/foto")

@@ -97,14 +97,19 @@ class TemaViewModel @Inject constructor(
         }
     }
 
+    private fun limpiarHex7(hex: String): String {
+        val clean = hex.trim().trimStart('#')
+        return if (clean.length >= 6) "#" + clean.takeLast(6) else "#" + clean.padStart(6, '0')
+    }
+
     fun guardar() {
         val s = _uiState.value
         viewModelScope.launch {
             _uiState.update { it.copy(guardando = true, error = null, exito = false) }
             val request = TemaEmpresaRequest(
-                colorPrimario   = s.colorPrimario.trim(),
-                colorSecundario = s.colorSecundario.trim(),
-                colorTerciario  = s.colorTerciario.trim(),
+                colorPrimario   = limpiarHex7(s.colorPrimario),
+                colorSecundario = limpiarHex7(s.colorSecundario),
+                colorTerciario  = limpiarHex7(s.colorTerciario),
                 nombreApp       = s.nombreApp.trim(),
                 slogan          = s.slogan.trim().ifEmpty { null },
                 mensajeWhatsApp = s.mensajeWhatsApp.text.trim().ifEmpty { null },
