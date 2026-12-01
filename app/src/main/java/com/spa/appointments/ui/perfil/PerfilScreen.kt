@@ -83,18 +83,19 @@ fun PerfilScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(actionState) {
-        when (actionState) {
+        when (val state = actionState) {
             is PerfilActionState.Success -> {
-                snackbarHostState.showSnackbar("Perfil guardado correctamente")
+                viewModel.resetActionState()
                 clave = ""
+                snackbarHostState.showSnackbar("Perfil guardado correctamente")
             }
-            is PerfilActionState.Error   ->
-                snackbarHostState.showSnackbar(
-                    (actionState as PerfilActionState.Error).mensaje
-                )
+            is PerfilActionState.Error -> {
+                val msg = state.mensaje.ifBlank { "Ocurrió un error al guardar" }
+                viewModel.resetActionState()
+                snackbarHostState.showSnackbar(msg)
+            }
             else -> Unit
         }
-        if (actionState !is PerfilActionState.Idle) viewModel.resetActionState()
     }
 
     Scaffold(
