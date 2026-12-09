@@ -42,24 +42,28 @@ class TokenStorage(context: Context) {
     private fun crearPrefs(): SharedPreferences {
         return try {
             crearEncryptedPrefs()
-        } catch (e: Exception) {
+        } catch (e: java.security.GeneralSecurityException) {
+            // Keystore/clave invalidada o prefs ilegibles → se recrean (el usuario deberá re-loguearse)
             Log.w(TAG, "Prefs corruptas, limpiando completamente...", e)
-
-
-            appContext.deleteSharedPreferences(PREF_NAME)
-
-
-            try {
-                val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore")
-                keyStore.load(null)
-                keyStore.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-            } catch (ke: Exception) {
-                Log.e(TAG, "Error limpiando keystore", ke)
-            }
-
-
-            crearEncryptedPrefs()
+            recrearPrefsLimpias()
+        } catch (e: java.io.IOException) {
+            Log.w(TAG, "Prefs corruptas, limpiando completamente...", e)
+            recrearPrefsLimpias()
         }
+    }
+
+    private fun recrearPrefsLimpias(): SharedPreferences {
+        appContext.deleteSharedPreferences(PREF_NAME)
+
+        try {
+            val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore")
+            keyStore.load(null)
+            keyStore.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+        } catch (ke: Exception) {
+            Log.e(TAG, "Error limpiando keystore", ke)
+        }
+
+        return crearEncryptedPrefs()
     }
 
     private fun crearEncryptedPrefs(): SharedPreferences {
@@ -74,21 +78,6 @@ class TokenStorage(context: Context) {
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
-    }
-
-    private fun limpiarArchivoPrefs() {
-        // Borra el archivo físico de SharedPreferences del disco
-        // Esto es seguro: solo borra la sesión guardada, no datos del usuario
-        try {
-            val prefsFile = appContext.getDatabasePath("../shared_prefs/$PREF_NAME.xml")
-            if (prefsFile.exists()) prefsFile.delete()
-
-            // Forma alternativa más confiable en todos los dispositivos
-            appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-                .edit().clear().apply()
-        } catch (e: Exception) {
-            Log.e(TAG, "No se pudo limpiar el archivo de prefs", e)
-        }
     }
 
     fun saveFcmToken(token: String) {

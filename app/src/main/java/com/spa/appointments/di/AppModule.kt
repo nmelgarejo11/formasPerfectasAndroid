@@ -61,7 +61,12 @@ object AppModule {
     @Singleton
     @Named("noAuth")
     fun provideNoAuthOkHttp(): OkHttpClient =
-        OkHttpClient.Builder().build()
+        OkHttpClient.Builder()
+            // Timeouts explícitos: el refresh corre bloqueante dentro del Authenticator
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .writeTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
 
     // ---------- Auth API ----------
     @Provides
