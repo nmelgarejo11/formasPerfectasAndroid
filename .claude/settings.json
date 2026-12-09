@@ -1,0 +1,38 @@
+{
+  "enabledPlugins": {
+    "impeccable@impeccable": false,
+    "remotion@remotion": false
+  },
+  "permissions": {
+    "additionalDirectories": [
+      "D:\\Personal\\Git-Proyectos\\gestionServiciosAPI"
+    ],
+    "deny": [
+      "Read(./build/**)",
+      "Read(./.gradle/**)",
+      "Read(./app/build/**)",
+      "Read(./app/.gradle/**)",
+      "Read(./.git/**)",
+      "Read(./.idea/**)",
+      "Read(./app/.idea/**)",
+      "Read(./.artifacts/**)",
+      "Read(./app/release/**)",
+      "Read(./gradle/wrapper/**)",
+      "Read(**/*.apk)",
+      "Read(**/*.aab)",
+      "Read(**/*.jar)",
+      "Read(**/*.keystore)",
+      "Read(**/*.jks)",
+      "Read(./local.properties)",
+      "Read(./app/local.properties)",
+      "Read(./app/google-services.json)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/.git/**)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/.vs/**)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/**/bin/**)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/**/obj/**)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/**/appsettings*.json)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/**/Properties/PublishProfiles/**)",
+      "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/**/*.csproj.user)"
+    ]
+  }
+}
