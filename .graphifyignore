@@ -1,0 +1,11 @@
+build/
+.gradle/
+.idea/
+.artifacts/
+app/release/
+gradle/wrapper/
+local.properties
+google-services.json
+*.keystore
+*.jks
+graphify-out/

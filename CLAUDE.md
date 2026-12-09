@@ -62,6 +62,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Web (Angular)**: `D:\Personal\Git-Proyectos\formasPerfectas` (no registrada; consume la misma API).
 - Un cambio de contrato toca: SP → `Models/*.cs` + `Data/*Data.cs` + Controller (API) → `domain/model` + `ApiService` + Repository (Android). Ver skill `api-contract-maintenance`.
 
+## Grafo de código (graphify)
+
+`graphify-out/graph.json` = grafo **unido** Android + API (AST, `--code-only`, sin LLM). Consultar antes de grep masivo: `graphify query "<pregunta>"`. Los dos repos quedan como islas: el AST no enlaza endpoints Retrofit con Controllers; ese cruce se hace por nombre de ruta.
+
+Refrescar (NO usar `graphify update .` aquí: reemplazaría el grafo unido por uno solo-Android):
+```powershell
+cd D:\Personal\Git-Proyectos\gestionServiciosAPI; graphify extract . --code-only
+cd D:\Personal\Git-Proyectos\formasPerfectasAndroid; graphify extract . --code-only
+Copy-Item graphify-out\graph.json graphify-out\android-graph.json -Force
+graphify merge-graphs graphify-out\android-graph.json ..\gestionServiciosAPI\graphify-out\graph.json --out graphify-out\graph.json
+graphify cluster-only .
+```
+Exclusiones en `.graphifyignore` de cada repo (secretos y artefactos de build).
+
 ## Skills del proyecto
 
 En `.agents/skills/`: `ui-designer` (rediseño visual respetando tema multiempresa), `debug-and-recovery`, `api-contract-maintenance`. Leer el `SKILL.md` correspondiente antes de tareas de ese tipo.
