@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 .\gradlew lintDebug
 ```
 
-- Stack: Kotlin 1.9.24 + kapt (Hilt 2.48, Room), Compose BOM 2024.06 (compiler ext 1.5.14), JDK 17, compile/target SDK 34, minSdk 24 con core library desugaring (`java.time`).
+- Stack: AGP 9.5.3 / Gradle 9.6.0, Kotlin 2.2.10 + kapt (Hilt 2.61, Room 2.8.5), Compose BOM 2024.06 (plugin `org.jetbrains.kotlin.plugin.compose`), JDK 17, compile/target SDK 34, minSdk 24 con core library desugaring (`java.time`).
 - Unit tests: JUnit4 + `kotlinx-coroutines-test` únicamente (sin MockK/Mockito); los tests usan fakes escritos a mano.
 - `BASE_URL` (BuildConfig): debug lee `api.base.url` de `local.properties` (default `http://10.0.2.2:5005/api/`, se le añade `/` final); release está fijo en `app/build.gradle.kts`.
 - Requiere `app/google-services.json` (Firebase Messaging).
