@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
+    "ecc@ecc": false,
     "impeccable@impeccable": false,
     "remotion@remotion": false
   },
@@ -26,6 +27,8 @@
       "Read(./local.properties)",
       "Read(./app/local.properties)",
       "Read(./app/google-services.json)",
+      "Read(./graphify-out/graph.json)",
+      "Read(./graphify-out/android-graph.json)",
       "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/.git/**)",
       "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/.vs/**)",
       "Read(//d/Personal/Git-Proyectos/gestionServiciosAPI/**/bin/**)",

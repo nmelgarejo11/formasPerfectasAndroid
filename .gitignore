@@ -68,3 +68,7 @@ Desktop.ini
 
 # ===== GRAPHIFY =====
 graphify-out/
+
+# ===== CLAUDE CODE =====
+# Junction a .agents/skills (ver CLAUDE.md); no versionar para evitar duplicar archivos
+.claude/skills

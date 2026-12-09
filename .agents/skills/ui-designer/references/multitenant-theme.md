@@ -22,7 +22,7 @@ La personalización visual en Formas Perfectas Android es **100% dinámica y gob
 
 ## 2. Componentes Clave del Sistema de Temas
 
-### A. [TemaEmpresa.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/domain/model/TemaEmpresa.kt) (DTO de Dominio)
+### A. [TemaEmpresa.kt](../../../../app/src/main/java/com/spa/appointments/domain/model/TemaEmpresa.kt) (DTO de Dominio)
 Representa la configuración visual remota de la empresa:
 ```kotlin
 @JsonClass(generateAdapter = true)
@@ -38,7 +38,7 @@ data class TemaEmpresa(
 )
 ```
 
-### B. [TemaStore.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/core/theme/TemaStore.kt) (Singleton en Memoria)
+### B. [TemaStore.kt](../../../../app/src/main/java/com/spa/appointments/core/theme/TemaStore.kt) (Singleton en Memoria)
 Guarda el estado reactivo del tema de la empresa activa:
 ```kotlin
 object TemaStore {
@@ -51,7 +51,7 @@ object TemaStore {
 }
 ```
 
-### C. [ColorUtils.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/core/theme/ColorUtils.kt) (Parsea HEX a Color Compose)
+### C. [ColorUtils.kt](../../../../app/src/main/java/com/spa/appointments/core/theme/ColorUtils.kt) (Parsea HEX a Color Compose)
 Convierte la cadena recibida en la API a `androidx.compose.ui.graphics.Color` con fallback seguro:
 ```kotlin
 fun hexToColor(hex: String): Color {
@@ -64,7 +64,7 @@ fun hexToColor(hex: String): Color {
 }
 ```
 
-### D. [AppTheme.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/ui/theme/AppTheme.kt) (AppDynamicTheme Composable)
+### D. [AppTheme.kt](../../../../app/src/main/java/com/spa/appointments/ui/theme/AppTheme.kt) (AppDynamicTheme Composable)
 Envoltorio principal que construye el `ColorScheme` de Material 3 dinámicamente:
 - **Primary**: Derivado de `colorPrimario` (o `#6650A4`).
 - **Secondary**: Derivado de `colorSecundario` (o `#625B71`).
@@ -91,8 +91,8 @@ Envoltorio principal que construye el `ColorScheme` de Material 3 dinámicamente
    - Los composables reutilizables nunca deben almacenar variables `var colorEmpresa = ...` estáticas fuera del árbol de composición.
 
 4. **ARCHIVOS PROTEGIDOS (RESTRICCIÓN DE MODIFICACIÓN)**:
-   - [TemaStore.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/core/theme/TemaStore.kt)
-   - [AppTheme.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/ui/theme/AppTheme.kt)
-   - [TemaEmpresa.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/domain/model/TemaEmpresa.kt)
-   - [AuthInterceptor.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/data/remote/AuthInterceptor.kt)
-   - [TokenStorage.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/core/security/TokenStorage.kt)
+   - [TemaStore.kt](../../../../app/src/main/java/com/spa/appointments/core/theme/TemaStore.kt)
+   - [AppTheme.kt](../../../../app/src/main/java/com/spa/appointments/ui/theme/AppTheme.kt)
+   - [TemaEmpresa.kt](../../../../app/src/main/java/com/spa/appointments/domain/model/TemaEmpresa.kt)
+   - [AuthInterceptor.kt](../../../../app/src/main/java/com/spa/appointments/data/remote/AuthInterceptor.kt)
+   - [TokenStorage.kt](../../../../app/src/main/java/com/spa/appointments/core/security/TokenStorage.kt)

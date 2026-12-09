@@ -9,6 +9,8 @@ import com.spa.appointments.data.repository.LicenciaRepository
 import com.spa.appointments.data.repository.TemaRepository
 import com.spa.appointments.domain.model.EstadoLicencia
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.spa.appointments.core.utils.runCatchingSuspend
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +63,9 @@ class SplashViewModel @Inject constructor(
                 val temaDeferred     = async {
                     try { temaRepository.getTema() } catch (e: Exception) { null }
                 }
-                val licenciaDeferred = async { licenciaRepository.validarLicencia() }
+                // runCatchingSuspend: el error se captura DENTRO del async para que no
+                // cancele el launch padre (crash). Se relanza al hacer getOrThrow().
+                val licenciaDeferred = async { runCatchingSuspend { licenciaRepository.validarLicencia() } }
 
                 // Cargamos el tema
                 val temaResult = temaDeferred.await()
@@ -73,7 +77,7 @@ class SplashViewModel @Inject constructor(
                 // Mostramos el splash de empresa el tiempo configurado
                 delay(Constants.SPLASH_DELAY_MS)
 
-                val licencia = licenciaDeferred.await()
+                val licencia = licenciaDeferred.await().getOrThrow()
                 tokenStorage.saveLicencia(
                     estado        = licencia.estado,
                     mensaje       = licencia.mensaje,
@@ -91,15 +95,22 @@ class SplashViewModel @Inject constructor(
             } catch (e: HttpException) {
                 _modo.value = SplashModo.EMPRESA
                 delay(Constants.SPLASH_DELAY_MS)
-                if (e.code() == 403) {
-                    _destination.value = SplashDestination.GoExpired
-                } else {
-                    _destination.value = SplashDestination.GoHome
+                _destination.value = when {
+                    e.code() == 403 -> SplashDestination.GoExpired
+                    // Sesión inválida (refresh rechazado limpió el storage) → login.
+                    // Si el 401 vino por fallo de red, la sesión sigue y se va a Home.
+                    tokenStorage.getAccessToken().isNullOrBlank() ->
+                        SplashDestination.GoLogin
+                    else -> SplashDestination.GoHome
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _modo.value = SplashModo.EMPRESA
                 delay(Constants.SPLASH_DELAY_MS)
-                _destination.value = SplashDestination.GoHome
+                _destination.value =
+                    if (tokenStorage.getAccessToken().isNullOrBlank()) SplashDestination.GoLogin
+                    else SplashDestination.GoHome
             }
         }
     }

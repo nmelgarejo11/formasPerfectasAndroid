@@ -10,6 +10,7 @@ import okhttp3.Authenticator
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
+import retrofit2.HttpException
 
 class TokenAuthenticator(
     private val authApi: AuthApiService,
@@ -69,8 +70,14 @@ class TokenAuthenticator(
                         .header("Authorization", "Bearer ${refreshResponse.accessToken}")
                         .build()
 
+                } catch (e: HttpException) {
+                    // Refresh token rechazado por el servidor (vencido/revocado) → sesión inválida
+                    if (e.code() == 400 || e.code() == 401 || e.code() == 403) {
+                        tokenStorage.clearSession()
+                    }
+                    null
                 } catch (e: Exception) {
-                    tokenStorage.clearSession()
+                    // Fallo transitorio (red, timeout): conservar la sesión
                     null
                 }
             }

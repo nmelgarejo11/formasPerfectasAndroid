@@ -9,6 +9,7 @@ import com.spa.appointments.data.repository.ProfesionalesAdminRepository
 import com.spa.appointments.domain.model.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -63,23 +64,26 @@ class ProfesionalesAdminViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = ProfesionalesUiState.Loading
             try {
-                val defProf      = async { repo.getProfesionales() }
-                val defCargos    = async { repo.getCargos() }
-                val defSedes     = async { repo.getSedesEmpresa() }
-                val defBancos    = async { repo.getBancos() }
-                val defDocs      = async { repo.getTiposDocumento() }
-                val defCuentas   = async { repo.getTiposCuenta() }
-                val defAsigSedes = async { repo.getSedesProfesional(idProfesional) }
-                val defAsigServ  = async { repo.getServiciosProfesional(idProfesional) }
+                // coroutineScope: si un async falla, el error llega al catch y no al handler global
+                coroutineScope {
+                    val defProf      = async { repo.getProfesionales() }
+                    val defCargos    = async { repo.getCargos() }
+                    val defSedes     = async { repo.getSedesEmpresa() }
+                    val defBancos    = async { repo.getBancos() }
+                    val defDocs      = async { repo.getTiposDocumento() }
+                    val defCuentas   = async { repo.getTiposCuenta() }
+                    val defAsigSedes = async { repo.getSedesProfesional(idProfesional) }
+                    val defAsigServ  = async { repo.getServiciosProfesional(idProfesional) }
 
-                _profesionales.value      = defProf.await()
-                _cargos.value             = defCargos.await()
-                _sedes.value              = defSedes.await()
-                _bancos.value             = defBancos.await()
-                _tiposDocumento.value     = defDocs.await()
-                _tiposCuenta.value        = defCuentas.await()
-                _sedesAsignadas.value     = defAsigSedes.await()
-                _serviciosAsignados.value = defAsigServ.await()
+                    _profesionales.value      = defProf.await()
+                    _cargos.value             = defCargos.await()
+                    _sedes.value              = defSedes.await()
+                    _bancos.value             = defBancos.await()
+                    _tiposDocumento.value     = defDocs.await()
+                    _tiposCuenta.value        = defCuentas.await()
+                    _sedesAsignadas.value     = defAsigSedes.await()
+                    _serviciosAsignados.value = defAsigServ.await()
+                }
 
                 _uiState.value = ProfesionalesUiState.Idle
             } catch (e: Exception) {
@@ -96,19 +100,21 @@ class ProfesionalesAdminViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = ProfesionalesUiState.Loading
             try {
-                val defProf    = async { repo.getProfesionales() }
-                val defCargos  = async { repo.getCargos() }
-                val defSedes   = async { repo.getSedesEmpresa() }
-                val defBancos  = async { repo.getBancos() }
-                val defDocs    = async { repo.getTiposDocumento() }
-                val defCuentas = async { repo.getTiposCuenta() }
+                coroutineScope {
+                    val defProf    = async { repo.getProfesionales() }
+                    val defCargos  = async { repo.getCargos() }
+                    val defSedes   = async { repo.getSedesEmpresa() }
+                    val defBancos  = async { repo.getBancos() }
+                    val defDocs    = async { repo.getTiposDocumento() }
+                    val defCuentas = async { repo.getTiposCuenta() }
 
-                _profesionales.value  = defProf.await()
-                _cargos.value         = defCargos.await()
-                _sedes.value          = defSedes.await()
-                _bancos.value         = defBancos.await()
-                _tiposDocumento.value = defDocs.await()
-                _tiposCuenta.value    = defCuentas.await()
+                    _profesionales.value  = defProf.await()
+                    _cargos.value         = defCargos.await()
+                    _sedes.value          = defSedes.await()
+                    _bancos.value         = defBancos.await()
+                    _tiposDocumento.value = defDocs.await()
+                    _tiposCuenta.value    = defCuentas.await()
+                }
 
                 _uiState.value = ProfesionalesUiState.Idle
             } catch (e: Exception) {

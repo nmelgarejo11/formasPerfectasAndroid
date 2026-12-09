@@ -1,3 +1,8 @@
+---
+name: android-feature-flow
+description: Guiar la implementación o extensión de funcionalidades completas en el ecosistema de Formas Perfectas (Android + Backend), asegurando una integración vertical sin omisiones. Usar al crear nuevas pantallas o funcionalidades, extender lógica de negocio que afecte varias capas o implementar flujos con nuevos endpoints.
+---
+
 # Skill: android-feature-flow
 **Versión**: 1.0
 **Contexto**: Implementación Vertical de Funcionalidades (Android + Backend)

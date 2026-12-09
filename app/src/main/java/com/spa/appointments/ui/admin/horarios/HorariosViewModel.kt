@@ -7,6 +7,7 @@ import com.spa.appointments.data.repository.HorariosRepository
 import com.spa.appointments.domain.model.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -73,10 +74,12 @@ class HorariosViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = HorariosUiState.Loading
             try {
-                val defHorario  = async { repo.getHorario(idProfesional) }
-                val defBloqueos = async { repo.getBloqueos(idProfesional) }
-                val horario     = defHorario.await()
-                _bloqueos.value = defBloqueos.await()
+                val (horario, bloqueosResp) = coroutineScope {
+                    val defHorario  = async { repo.getHorario(idProfesional) }
+                    val defBloqueos = async { repo.getBloqueos(idProfesional) }
+                    defHorario.await() to defBloqueos.await()
+                }
+                _bloqueos.value = bloqueosResp
                 _diasHorario.value = diasDesdeApi(horario)
                 _uiState.value = HorariosUiState.Idle
             } catch (e: Exception) {

@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Comandos (Windows / PowerShell, desde la raíz)
 
+> **Nota:** `gradlew` / `gradlew.bat` no están en el repo (sí `gradle/wrapper/*.jar|.properties`). Regenerarlos con `gradle wrapper` o usar Android Studio / la tarea Gradle del IDE (`app:assembleDebug`, `app:compileDebugKotlin`).
+
 ```powershell
 .\gradlew assembleDebug                      # build debug
 .\gradlew assembleRelease                    # build release (BASE_URL de producción)
@@ -78,4 +80,4 @@ Exclusiones en `.graphifyignore` de cada repo (secretos y artefactos de build).
 
 ## Skills del proyecto
 
-En `.agents/skills/`: `ui-designer` (rediseño visual respetando tema multiempresa), `debug-and-recovery`, `api-contract-maintenance`. Leer el `SKILL.md` correspondiente antes de tareas de ese tipo.
+Fuente en `.agents/skills/` (la usa Android Studio); `.claude/skills` es una junction a esa carpeta para que Claude Code las descubra (ignorada en git; recrear con `cmd /c mklink /J .claude\skills .agents\skills`). Skills: `ui-designer` (rediseño visual respetando tema multiempresa), `debug-and-recovery`, `api-contract-maintenance`. Leer el `SKILL.md` correspondiente antes de tareas de ese tipo.

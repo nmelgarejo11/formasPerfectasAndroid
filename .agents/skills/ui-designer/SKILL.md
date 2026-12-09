@@ -34,7 +34,7 @@ Esta skill DEBE activarse automáticamente cuando el usuario solicite:
 ### 🔴 Regla 1: Protección Absoluta del Tema Multiempresa
 - **PROHIBIDO** hardcodear colores primarios, secundarios o de marca en valores HEX literales (ejemplo: `Color(0xFF...)`) dentro de los composables de las pantallas.
 - **PROHIBIDO** reemplazar `AppDynamicTheme` o crear temas alternativos que compitan con la tematización global.
-- **PROHIBIDO** alterar la estructura de [TemaStore.kt](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/app/src/main/java/com/spa/appointments/core/theme/TemaStore.kt) o modificar el flujo de autenticación JWT / `IdEmpresa`.
+- **PROHIBIDO** alterar la estructura de [TemaStore.kt](../../../app/src/main/java/com/spa/appointments/core/theme/TemaStore.kt) o modificar el flujo de autenticación JWT / `IdEmpresa`.
 - **OBLIGATORIO** consumir colores exclusivamente a través de `MaterialTheme.colorScheme` (ej: `MaterialTheme.colorScheme.primary`, `surface`, `onPrimaryContainer`, `outlineVariant`).
 
 ### 🔴 Regla 2: Separación de Responsabilidades y Cambios Mínimos
@@ -53,17 +53,6 @@ Esta skill DEBE activarse automáticamente cuando el usuario solicite:
 
 Cuando se solicite realizar un trabajo visual o de diseño, el agente DEBE seguir estrictamente estos 8 pasos:
 
-```mermaid
-flowchart TD
-    P1[1. Análisis Previo de Pantalla & Dependencias] --> P2[2. Identificación de Componentes Existentes]
-    P2 --> P3[3. Evaluación de Estado Visual & Accesibilidad]
-    P3 --> P4[4. Presentación de Propuesta de Rediseño]
-    P4 --> P5[5. Confirmación de Archivos a Modificar PREGUNTAR PRIMERO]
-    P5 --> P6[6. Implementación Quirúrgica en Compose]
-    P6 --> P7[7. Validación de Compilación & Reglas Multiempresa]
-    P7 --> P8[8. Informe Final de Cambios & Riesgos]
-```
-
 ### Paso 1: Análisis Previo de Pantalla
 Inspeccionar el composable objetivo, identificando cómo consume `MaterialTheme.colorScheme`, qué estado recibe del ViewModel y cómo maneja los eventos del usuario.
 
@@ -80,10 +69,10 @@ Describir brevemente los cambios visuales propuestos (disposición, espaciado, j
 Listar exactamente qué archivos `.kt` se modificarán o crearán. Esperar aprobación si hay decisiones relevantes.
 
 ### Paso 6: Implementación Quirúrgica
-Escribir o modificar el código Compose aplicando las pautas de [design-system.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/design-system.md) y [compose-guidelines.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/compose-guidelines.md).
+Escribir o modificar el código Compose aplicando las pautas de [design-system.md](references/design-system.md) y [compose-guidelines.md](references/compose-guidelines.md).
 
 ### Paso 7: Validación
-Ejecutar la lista de verificación definida en [ui-review-checklist.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/ui-review-checklist.md) para garantizar cero regresiones en la personalización multiempresa y cero errores de compilación.
+Ejecutar la lista de verificación definida en [ui-review-checklist.md](references/ui-review-checklist.md) para garantizar cero regresiones en la personalización multiempresa y cero errores de compilación.
 
 ### Paso 8: Informe Final
 Entregar el resumen detallado de cambios, indicando rutas completas de archivos y confirmando la preservación de la lógica multiempresa.
@@ -94,7 +83,7 @@ Entregar el resumen detallado de cambios, indicando rutas completas de archivos 
 
 Esta skill incluye los siguientes documentos de referencia especializada:
 
-1. **[references/multitenant-theme.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/multitenant-theme.md)**: Arquitectura detallada del sistema multiempresa, protección de `TemaStore`, `AppDynamicTheme`, mapeo DTO y reglas de cero-hardcode.
-2. **[references/design-system.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/design-system.md)**: Guía del sistema de diseño Material Design 3 (tipografía, espacios, elevaciones, formas, botones, tarjetas, campos de texto, tablas y diálogos).
-3. **[references/compose-guidelines.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/compose-guidelines.md)**: Buenas prácticas de Jetpack Compose (descomposición, rendimiento, manejo de estados, recomposición eficiente y soporte Light/Dark).
-4. **[references/ui-review-checklist.md](file:///D:/Personal/Git-Proyectos/formasPerfectasAndroid/.agents/skills/ui-designer/references/ui-review-checklist.md)**: Checklist exhaustiva de validación antes de dar por completado un rediseño o cambio visual.
+1. **[references/multitenant-theme.md](references/multitenant-theme.md)**: Arquitectura detallada del sistema multiempresa, protección de `TemaStore`, `AppDynamicTheme`, mapeo DTO y reglas de cero-hardcode.
+2. **[references/design-system.md](references/design-system.md)**: Guía del sistema de diseño Material Design 3 (tipografía, espacios, elevaciones, formas, botones, tarjetas, campos de texto, tablas y diálogos).
+3. **[references/compose-guidelines.md](references/compose-guidelines.md)**: Buenas prácticas de Jetpack Compose (descomposición, rendimiento, manejo de estados, recomposición eficiente y soporte Light/Dark).
+4. **[references/ui-review-checklist.md](references/ui-review-checklist.md)**: Checklist exhaustiva de validación antes de dar por completado un rediseño o cambio visual.
