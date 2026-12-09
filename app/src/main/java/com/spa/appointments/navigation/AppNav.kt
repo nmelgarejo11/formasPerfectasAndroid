@@ -1,6 +1,8 @@
 package com.spa.appointments.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -49,6 +51,18 @@ import com.spa.appointments.ui.tema.TemaScreen
 import com.spa.appointments.ui.citas.ResponsableGrupalScreen
 import com.spa.appointments.ui.ingresos.IngresoScreen
 import com.spa.appointments.ui.nomina.NominaScreen
+
+/**
+ * Back seguro: ignora taps repetidos mientras la pantalla actual está en transición
+ * (no RESUMED) y nunca saca la última entrada del back stack. Evita doble pop que
+ * dejaba la pantalla negra.
+ */
+private fun NavController.volverSeguro() {
+    val actual = currentBackStackEntry ?: return
+    if (actual.lifecycle.currentState != Lifecycle.State.RESUMED) return
+    if (previousBackStackEntry == null) return
+    popBackStack()
+}
 
 @Composable
 fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
@@ -124,7 +138,7 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
                             homeVm.logout()
                             nav.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } }
                         }
-                        in rutasConocidas -> nav.navigate(ruta)
+                        in rutasConocidas -> nav.navigate(ruta) { launchSingleTop = true }
                         else -> Unit
                     }
                 },
@@ -140,7 +154,7 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
             val sharedVm = hiltViewModel<ReservaSharedViewModel>(it)
 
             ServiciosScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 onFinalizarSeleccion = { listaServicios ->
                     sharedVm.limpiarReserva()
 
@@ -195,7 +209,7 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
             }
 
             ProfesionalesScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 onSeleccionarProfesional = { profesional ->
                     sharedVm.profesionalSeleccionado = profesional
                     if (sharedVm.esGrupal && sharedVm.asistentesGrupales.isNotEmpty() && sharedVm.asistenteActualIndex < sharedVm.asistentesGrupales.size) {
@@ -223,7 +237,7 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
             val sharedVm = hiltViewModel<ReservaSharedViewModel>(backEntry)
 
             SeleccionarClienteScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 onClienteSeleccionado = { cliente ->
                     sharedVm.clienteSeleccionado = cliente
                     if (sharedVm.esMultiple && sharedVm.serviciosConfigurados.isNotEmpty()) {
@@ -246,7 +260,7 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
                 ?: sharedVm.serviciosSeleccionados.filter { s -> s.esGrupal }.mapNotNull { s -> s.maxPersonas }.minOrNull()
 
             ResponsableGrupalScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 maxPersonasPermitido = maxPersonas,
                 onContinuar = { cliente, personas ->
                     sharedVm.prepararCitaGrupal(cliente, personas)
@@ -284,7 +298,7 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
                 DisponibilidadScreen(
                     servicio          = servicio,
                     profesional       = profesional,
-                    onBack            = { nav.popBackStack() },
+                    onBack            = { nav.volverSeguro() },
                     onCitaCreada      = {
                         nav.navigate(Routes.MIS_CITAS) {
                             popUpTo(Routes.SERVICIOS) { this.inclusive = true }
@@ -306,43 +320,43 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
         // ── Citas  ────────────────────────────────────────────
         composable(Routes.MIS_CITAS) {
             MisCitasScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 onVerHistorial = { nav.navigate(Routes.HISTORIAL) },
                 onVerReagendamientos = { nav.navigate(Routes.REAGENDAMIENTOS) }
             )
         }
 
-        composable(Routes.HISTORIAL) { HistorialScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.HISTORIAL) { HistorialScreen(onBack = { nav.volverSeguro() }) }
 
-        composable(Routes.FINANCIERO) { FinancieroScreen(onBack = { nav.popBackStack() }, vm = hiltViewModel()) }
+        composable(Routes.FINANCIERO) { FinancieroScreen(onBack = { nav.volverSeguro() }, vm = hiltViewModel()) }
 
-        composable(Routes.INGRESOS_VS_GASTOS) { IngresosVsGastosScreen(onBack = { nav.popBackStack() }, vm = hiltViewModel()) }
+        composable(Routes.INGRESOS_VS_GASTOS) { IngresosVsGastosScreen(onBack = { nav.volverSeguro() }, vm = hiltViewModel()) }
 
-        composable(Routes.PERFIL) { PerfilScreen(onBack = { nav.popBackStack() }, onLogout = { nav.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } } }) }
+        composable(Routes.PERFIL) { PerfilScreen(onBack = { nav.volverSeguro() }, onLogout = { nav.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } } }) }
 
         composable(Routes.DEMO_EXPIRADO) { DemoExpiradoScreen(onCerrarSesion = { nav.navigate(Routes.LOGIN) { popUpTo(Routes.DEMO_EXPIRADO) { inclusive = true } } }) }
 
-        composable(Routes.CLIENTES) { ClientesScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.CLIENTES) { ClientesScreen(onBack = { nav.volverSeguro() }) }
 
-        composable(Routes.REAGENDAMIENTOS) { ReagendamientosScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.REAGENDAMIENTOS) { ReagendamientosScreen(onBack = { nav.volverSeguro() }) }
 
         // ── Administracion ────────────────────────────────────────
 
-        composable(Routes.ADMIN_SUBMODULO) { PerfilSubModuloScreen(onVolver = { nav.popBackStack() }) }
+        composable(Routes.ADMIN_SUBMODULO) { PerfilSubModuloScreen(onVolver = { nav.volverSeguro() }) }
 
-        composable(Routes.ADMIN_CARGO) { CargosScreen(onVolver = { nav.popBackStack() })}
+        composable(Routes.ADMIN_CARGO) { CargosScreen(onVolver = { nav.volverSeguro() })}
 
-        composable(Routes.ADMIN_USUARIO) { UsuarioPerfilScreen(onVolver = { nav.popBackStack() })}
+        composable(Routes.ADMIN_USUARIO) { UsuarioPerfilScreen(onVolver = { nav.volverSeguro() })}
 
-        composable(Routes.ADMIN_USUARIO_PERFIL) { GestionUsuariosScreen(onVolver = { nav.popBackStack() })}
+        composable(Routes.ADMIN_USUARIO_PERFIL) { GestionUsuariosScreen(onVolver = { nav.volverSeguro() })}
 
-        composable(Routes.ADMIN_CATEGORIAS) { CategoriasScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.ADMIN_CATEGORIAS) { CategoriasScreen(onBack = { nav.volverSeguro() }) }
 
-        composable(Routes.ADMIN_SERVICIOS) { ServiciosAdminScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.ADMIN_SERVICIOS) { ServiciosAdminScreen(onBack = { nav.volverSeguro() }) }
 
         composable(Routes.ADMIN_PROFESIONALES) {
             ProfesionalesAdminScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 onVerDetalle = { id -> nav.navigate("${Routes.ADMIN_PROFESIONAL_DETALLE}/$id") },
                 onVerHorario = { id -> nav.navigate("${Routes.ADMIN_HORARIOS}/$id") }
             )
@@ -350,29 +364,29 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
 
         composable("${Routes.ADMIN_PROFESIONAL_DETALLE}/{id}") { backEntry ->
             val id = backEntry.arguments?.getString("id")?.toIntOrNull() ?: return@composable
-            ProfesionalDetalleScreen(idProfesional = id, onBack = { nav.popBackStack() })
+            ProfesionalDetalleScreen(idProfesional = id, onBack = { nav.volverSeguro() })
         }
 
         composable(Routes.ADMIN_HORARIOS_LISTA) {
-            HorariosListaScreen(onBack = { nav.popBackStack() }, onSeleccionar = { id -> nav.navigate("${Routes.ADMIN_HORARIOS}/$id") })
+            HorariosListaScreen(onBack = { nav.volverSeguro() }, onSeleccionar = { id -> nav.navigate("${Routes.ADMIN_HORARIOS}/$id") })
         }
 
         composable("${Routes.ADMIN_HORARIOS}/{id}") { backEntry ->
             val id = backEntry.arguments?.getString("id")?.toIntOrNull() ?: return@composable
             val profVm = hiltViewModel<com.spa.appointments.ui.admin.profesionales.ProfesionalesAdminViewModel>()
             val profesional = profVm.profesionales.collectAsState().value.firstOrNull { it.id == id }
-            HorariosScreen(idProfesional = id, profesional = profesional, onBack = { nav.popBackStack() })
+            HorariosScreen(idProfesional = id, profesional = profesional, onBack = { nav.volverSeguro() })
         }
 
-        composable(Routes.ADMIN_TEMA) { TemaScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.ADMIN_TEMA) { TemaScreen(onBack = { nav.volverSeguro() }) }
 
-        composable(Routes.GASTOS) { GastoScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.GASTOS) { GastoScreen(onBack = { nav.volverSeguro() }) }
 
-        composable(Routes.INGRESOS) { IngresoScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.INGRESOS) { IngresoScreen(onBack = { nav.volverSeguro() }) }
 
         composable(Routes.METODOS_PAGO) {
             MetodoPagoScreen(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.volverSeguro() },
                 onVerDetalles = { metodo -> nav.navigate("${Routes.METODOS_PAGO_DETALLE}/${metodo.id}/${metodo.nombre}") }
             )
         }
@@ -380,11 +394,11 @@ fun AppNav(pendingDestination: androidx.compose.runtime.MutableState<String?>) {
         composable("${Routes.METODOS_PAGO_DETALLE}/{metodoId}/{metodoNombre}") { back ->
             val id = back.arguments?.getString("metodoId")?.toInt() ?: return@composable
             val nombre = back.arguments?.getString("metodoNombre") ?: ""
-            MetodoPagoDetalleScreen(metodoId = id, metodoNombre = nombre, onBack = { nav.popBackStack() })
+            MetodoPagoDetalleScreen(metodoId = id, metodoNombre = nombre, onBack = { nav.volverSeguro() })
         }
 
         composable(Routes.ADMIN_NOMINA) {
-            NominaScreen(onBack = { nav.popBackStack() })
+            NominaScreen(onBack = { nav.volverSeguro() })
         }
     }
 }
