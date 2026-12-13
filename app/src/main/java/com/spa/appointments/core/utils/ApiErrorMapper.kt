@@ -24,6 +24,7 @@ object ApiErrorMapper {
                     throwable.code() == 403 -> "No tienes permisos para acceder a esta sección o realizar esta acción."
                     throwable.code() == 401 -> "Tu sesión ha expirado. Por favor vuelve a iniciar sesión."
                     throwable.code() == 404 -> "El recurso solicitado no fue encontrado."
+                    throwable.code() == 405 -> "El servidor rechazó la operación (HTTP 405). Contacta al administrador."
                     throwable.code() == 422 -> "La acción solicitada no es válida para el estado actual."
                     throwable.code() in listOf(500, 502, 503) -> "El servidor no se encuentra disponible momentáneamente. Intenta más tarde."
                     else -> throwable.message().takeUnless { it.isNullOrBlank() }

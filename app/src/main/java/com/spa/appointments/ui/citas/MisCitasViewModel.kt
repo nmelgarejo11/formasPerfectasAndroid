@@ -1,5 +1,6 @@
 package com.spa.appointments.ui.citas
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spa.appointments.core.utils.ApiErrorMapper
@@ -300,6 +301,7 @@ class MisCitasViewModel @Inject constructor(
 
         viewModelScope.launch {
             _accionState.value = AccionUiState.Loading
+            var creadasSinFinalizar = 0
             try {
                 // Agrupar por profesional si hay servicios asignados a distintos profesionales
                 val grupos = serviciosConProfesional.groupBy { it.second }
@@ -332,6 +334,7 @@ class MisCitasViewModel @Inject constructor(
 
                     val respCrear = repo.crearCita(reqCrear)
                     if (respCrear.idCita > 0) {
+                        creadasSinFinalizar++
                         val precioProporcional = if (totalGrupos == 1) precioFinal else items.sumOf { it.first.precioBase }
                         repo.finalizarCita(
                             idCita = respCrear.idCita,
@@ -340,6 +343,7 @@ class MisCitasViewModel @Inject constructor(
                             precioFinal = precioProporcional,
                             observaciones = notas ?: "Cita pasada"
                         )
+                        creadasSinFinalizar--
                         creadasExito++
                     }
                 }
@@ -351,9 +355,15 @@ class MisCitasViewModel @Inject constructor(
                     _accionState.value = AccionUiState.Error("No se pudo registrar la cita pasada.")
                 }
             } catch (e: Exception) {
+                Log.e("MisCitasVM", "Error al registrar cita pasada", e)
+                val detalle = ApiErrorMapper.parsearMensajeError(e)
                 _accionState.value = AccionUiState.Error(
-                    e.localizedMessage ?: "Error al registrar la cita pasada"
+                    if (creadasSinFinalizar > 0)
+                        "La cita se creó pero no se pudo finalizar: $detalle. Finalízala desde la lista en lugar de registrarla de nuevo."
+                    else
+                        "No se pudo registrar la cita pasada: $detalle"
                 )
+                if (creadasSinFinalizar > 0) cargar()
             }
         }
     }
