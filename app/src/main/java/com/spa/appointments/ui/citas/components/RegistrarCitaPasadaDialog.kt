@@ -34,6 +34,7 @@ import com.spa.appointments.domain.model.MetodoPago
 import com.spa.appointments.domain.model.MetodoPagoDetalle
 import com.spa.appointments.domain.model.Profesional
 import com.spa.appointments.domain.model.Servicio
+import com.spa.appointments.ui.citas.duracionBloqueMinutos
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -44,7 +45,7 @@ import java.util.Locale
 data class ServicioPasadoSeleccionado(
     val id: String = java.util.UUID.randomUUID().toString(),
     val servicio: Servicio,
-    var profesional: Profesional? = null
+    val profesional: Profesional? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,10 +112,24 @@ fun RegistrarCitaPasadaDialog(
         }
     }
 
-    // Duración total acumulada de los servicios seleccionados
-    val duracionTotalMinutos = remember(serviciosAgregados.size) {
-        if (serviciosAgregados.isEmpty()) 60
-        else serviciosAgregados.sumOf { it.servicio.duracionMinutos }
+    // Reemplaza el ítem (no muta) para que Compose observe el cambio en la SnapshotStateList
+    fun asignarProfesional(idItem: String, prof: Profesional) {
+        val i = serviciosAgregados.indexOfFirst { it.id == idItem }
+        if (i >= 0) serviciosAgregados[i] = serviciosAgregados[i].copy(profesional = prof)
+    }
+
+    // Cada profesional atiende a una persona en paralelo: cuántos profesionales distintos hay
+    val cantidadProfesionales by remember {
+        derivedStateOf { serviciosAgregados.mapNotNull { it.profesional?.id }.distinct().size }
+    }
+    val variosProfesionales = cantidadProfesionales > 1
+
+    // Duración del bloque: el profesional con más carga define el fin (no la suma de todos)
+    val duracionTotalMinutos by remember {
+        derivedStateOf {
+            if (serviciosAgregados.isEmpty()) 60
+            else duracionBloqueMinutos(serviciosAgregados.map { it.servicio to it.profesional })
+        }
     }
 
     // Recalcular total acumulado sugerido (0 si no hay servicios)
@@ -127,8 +142,8 @@ fun RegistrarCitaPasadaDialog(
     }
 
     // Actualizar horaFin si cambia la duración total o la hora inicial, salvo que el usuario la haya editado manualmente
-    LaunchedEffect(duracionTotalMinutos, horaInicio) {
-        if (!horaFinEditadaManualmente) {
+    LaunchedEffect(duracionTotalMinutos, horaInicio, variosProfesionales) {
+        if (!horaFinEditadaManualmente || variosProfesionales) {
             horaFin = horaInicio.plusMinutes(duracionTotalMinutos.toLong())
         }
     }
@@ -331,7 +346,7 @@ fun RegistrarCitaPasadaDialog(
                 }
 
                 // Ítems de Servicios Agregados
-                serviciosAgregados.forEachIndexed { index, item ->
+                serviciosAgregados.forEachIndexed { index, item -> key(item.id) {
                     // Carga de profesionales validados para este servicio específico
                     var profesionalesDelServicio by remember(item.servicio.id) { mutableStateOf<List<Profesional>>(emptyList()) }
                     var cargandoProfsServicio by remember(item.servicio.id) { mutableStateOf(true) }
@@ -343,7 +358,7 @@ fun RegistrarCitaPasadaDialog(
                         cargandoProfsServicio = false
                         // Autoseleccionar si sólo hay uno disponible
                         if (item.profesional == null && profesionalesDelServicio.size == 1) {
-                            item.profesional = profesionalesDelServicio.first()
+                            asignarProfesional(item.id, profesionalesDelServicio.first())
                         }
                     }
 
@@ -464,7 +479,7 @@ fun RegistrarCitaPasadaDialog(
                                             DropdownMenuItem(
                                                 text = { Text(prof.nombreCompleto) },
                                                 onClick = {
-                                                    item.profesional = prof
+                                                    asignarProfesional(item.id, prof)
                                                     expProfItem = false
                                                 }
                                             )
@@ -474,7 +489,7 @@ fun RegistrarCitaPasadaDialog(
                             }
                         }
                     }
-                }
+                } }
 
                 // Buscador/Añadir Servicio
                 if (serviciosAgregados.isEmpty() || mostrarBuscadorServicio) {
@@ -666,6 +681,7 @@ fun RegistrarCitaPasadaDialog(
 
                         OutlinedButton(
                             onClick = { mostrarTimePickerFin = true },
+                            enabled = !variosProfesionales,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
@@ -697,6 +713,16 @@ fun RegistrarCitaPasadaDialog(
                                 }
                             }
                         }
+                    }
+
+                    if (variosProfesionales) {
+                        Text(
+                            text = "Se crearán $cantidadProfesionales citas independientes desde la hora de inicio, " +
+                                    "una por profesional, cada una con la duración de sus servicios.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp
+                        )
                     }
 
                     if (!horaFin.isAfter(horaInicio)) {

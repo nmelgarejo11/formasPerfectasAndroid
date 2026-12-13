@@ -24,6 +24,7 @@ import com.spa.appointments.domain.model.BloqueoResponse
 import com.spa.appointments.domain.model.ProfesionalAdmin
 import com.spa.appointments.ui.admin.profesionales.ProfesionalesAdminViewModel
 import com.spa.appointments.ui.components.SinPermisoContent
+import kotlinx.coroutines.launch
 
 // ─── Screen Principal ─────────────────────────────────────────────────────────
 
@@ -48,6 +49,8 @@ fun HorariosScreen(
     val profesionales    by profViewModel.profesionales.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarEsError   by remember { mutableStateOf(false) }
+    // Scope propio: resetState() cambia uiState y cancelaría un showSnackbar lanzado dentro del LaunchedEffect
+    val snackbarScope     = rememberCoroutineScope()
 
     LaunchedEffect(idProfesional) {
         viewModel.cargar(idProfesional)
@@ -60,19 +63,25 @@ fun HorariosScreen(
                 showCopiarDialog  = false
                 showBloqueoDialog = false
                 viewModel.resetState()
-                s.mensaje?.let {
-                    snackbarEsError = false
-                    snackbarHostState.showSnackbar(it, withDismissAction = true)
+                s.mensaje?.let { msg ->
+                    snackbarScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarEsError = false
+                        snackbarHostState.showSnackbar(msg, withDismissAction = true)
+                    }
                 }
             }
             is HorariosUiState.Error -> {
                 viewModel.resetState()
-                snackbarEsError = true
-                snackbarHostState.showSnackbar(
-                    message           = s.mensaje,
-                    withDismissAction = true,
-                    duration          = SnackbarDuration.Long
-                )
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarEsError = true
+                    snackbarHostState.showSnackbar(
+                        message           = s.mensaje,
+                        withDismissAction = true,
+                        duration          = SnackbarDuration.Long
+                    )
+                }
             }
             else -> Unit
         }

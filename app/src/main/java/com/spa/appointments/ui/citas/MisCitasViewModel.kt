@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 enum class ModoVistaCitas {
     LISTA,
@@ -303,13 +305,20 @@ class MisCitasViewModel @Inject constructor(
             _accionState.value = AccionUiState.Loading
             var creadasSinFinalizar = 0
             try {
-                // Agrupar por profesional si hay servicios asignados a distintos profesionales
-                val grupos = serviciosConProfesional.groupBy { it.second }
-                val totalGrupos = grupos.size
+                // Una cita independiente por profesional (una persona atendida por cada uno),
+                // todas desde la misma hora y cada una con su propia duración.
+                val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+                val plan = planificarCitasPasadas(
+                    items       = serviciosConProfesional,
+                    inicio      = LocalDateTime.parse(fechaHoraInicioIso, isoFormatter),
+                    finIndicado = LocalDateTime.parse(fechaHoraFinIso, isoFormatter),
+                    precioFinal = precioFinal
+                )
                 var creadasExito = 0
 
-                for ((prof, items) in grupos) {
-                    val serviciosDetalle = items.map { (serv, _) ->
+                for (cita in plan) {
+                    val prof = cita.profesional
+                    val serviciosDetalle = cita.servicios.map { serv ->
                         ServicioDetalle(
                             idServicio = serv.id,
                             precio = serv.precioBase,
@@ -321,8 +330,8 @@ class MisCitasViewModel @Inject constructor(
                         idSede = if (prof.idSede > 0) prof.idSede else idSede,
                         idCliente = idCliente,
                         idProfesional = prof.id,
-                        fechaInicio = fechaHoraInicioIso,
-                        fechaFin = fechaHoraFinIso,
+                        fechaInicio = isoFormatter.format(cita.inicio),
+                        fechaFin = isoFormatter.format(cita.fin),
                         notas = notas,
                         cantidadPersonas = 1,
                         responsableNombre = null,
@@ -335,12 +344,11 @@ class MisCitasViewModel @Inject constructor(
                     val respCrear = repo.crearCita(reqCrear)
                     if (respCrear.idCita > 0) {
                         creadasSinFinalizar++
-                        val precioProporcional = if (totalGrupos == 1) precioFinal else items.sumOf { it.first.precioBase }
                         repo.finalizarCita(
                             idCita = respCrear.idCita,
                             idMetodoPago = idMetodoPago,
                             idMetodoPagoDetalle = idMetodoPagoDetalle,
-                            precioFinal = precioProporcional,
+                            precioFinal = cita.precio,
                             observaciones = notas ?: "Cita pasada"
                         )
                         creadasSinFinalizar--

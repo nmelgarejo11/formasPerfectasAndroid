@@ -88,8 +88,9 @@ fun ServiciosAdminScreen(
                     errorDialogo = msg
                     viewModel.resetState()
                 } else {
-                    viewModel.resetState()
+                    // Mostrar antes de resetState(): el reset cambia uiState y cancela este efecto
                     snackbarHostState.showSnackbar(msg)
+                    viewModel.resetState()
                 }
             }
             is CatalogosUiState.Success -> {
