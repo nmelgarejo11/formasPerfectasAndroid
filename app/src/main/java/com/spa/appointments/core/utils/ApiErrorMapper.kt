@@ -26,12 +26,14 @@ object ApiErrorMapper {
                     throwable.code() == 404 -> "El recurso solicitado no fue encontrado."
                     throwable.code() == 422 -> "La acción solicitada no es válida para el estado actual."
                     throwable.code() in listOf(500, 502, 503) -> "El servidor no se encuentra disponible momentáneamente. Intenta más tarde."
-                    else -> throwable.message() ?: "Error de servidor (${throwable.code()})"
+                    else -> throwable.message().takeUnless { it.isNullOrBlank() }
+                        ?: "Error del servidor (código ${throwable.code()})"
                 }
             }
             is UnknownHostException, is ConnectException ->
                 "Sin conexión a internet. Verifica tu red y vuelve a intentarlo."
-            else -> throwable.localizedMessage ?: throwable.message ?: "Ocurrió un error inesperado"
+            else -> throwable.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: "Ocurrió un error inesperado"
         }
     }
 
@@ -49,7 +51,7 @@ object ApiErrorMapper {
                 jsonObject.has("detail") -> jsonObject.getString("detail")
                 jsonObject.has("title") -> jsonObject.getString("title")
                 else -> null
-            }
+            }?.takeIf { it.isNotBlank() }
         } catch (_: Exception) {
             if (json.length < 150 && !json.trim().startsWith("<")) json.trim() else null
         }

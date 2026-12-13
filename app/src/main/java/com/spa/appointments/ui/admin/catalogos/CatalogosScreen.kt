@@ -72,6 +72,7 @@ fun ServiciosAdminScreen(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    var errorDialogo by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.cargarServicios()
@@ -81,8 +82,15 @@ fun ServiciosAdminScreen(
     LaunchedEffect(uiState) {
         when (uiState) {
             is CatalogosUiState.Error -> {
-                snackbarHostState.showSnackbar((uiState as CatalogosUiState.Error).mensaje)
-                viewModel.resetState()
+                val msg = (uiState as CatalogosUiState.Error).mensaje
+                if (showDialog) {
+                    // El Snackbar queda detrás del diálogo: mostrar el error dentro de él
+                    errorDialogo = msg
+                    viewModel.resetState()
+                } else {
+                    viewModel.resetState()
+                    snackbarHostState.showSnackbar(msg)
+                }
             }
             is CatalogosUiState.Success -> {
                 showDialog = false
@@ -365,7 +373,9 @@ fun ServiciosAdminScreen(
             todosLosServicios = servicios,
             profesionales     = profesionales,
             guardando         = uiState is CatalogosUiState.Loading,
+            errorMensaje      = errorDialogo,
             onGuardar         = { id, req ->
+                errorDialogo = null
                 viewModel.guardarServicio(id, req)
             },
             onCopiarMensaje   = { mensaje, ids ->
@@ -374,7 +384,7 @@ fun ServiciosAdminScreen(
                     editando = null
                 }
             },
-            onDismiss         = { showDialog = false; editando = null; viewModel.resetState() }
+            onDismiss         = { showDialog = false; editando = null; errorDialogo = null; viewModel.resetState() }
         )
     }
 
@@ -625,6 +635,7 @@ private fun ServicioDialog(
     todosLosServicios:    List<ServicioAdmin>,
     profesionales:        List<ProfesionalAdmin> = emptyList(),
     guardando:            Boolean,
+    errorMensaje:         String? = null,
     onGuardar:            (id: Int?, req: ServicioRequest) -> Unit,
     onCopiarMensaje:      (mensajeWhatsApp: String?, idsServiciosDestino: List<Int>) -> Unit,
     onDismiss:            () -> Unit
@@ -714,6 +725,21 @@ private fun ServicioDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (errorMensaje != null) {
+                    Surface(
+                        shape    = RoundedCornerShape(12.dp),
+                        color    = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text     = errorMensaje,
+                            style    = MaterialTheme.typography.bodySmall,
+                            color    = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
                 // Dropdown Categoría
                 if (categorias.isNotEmpty()) {
                     ExposedDropdownMenuBox(

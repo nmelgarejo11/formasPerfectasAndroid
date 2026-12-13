@@ -47,6 +47,7 @@ fun HorariosScreen(
 
     val profesionales    by profViewModel.profesionales.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var snackbarEsError   by remember { mutableStateOf(false) }
 
     LaunchedEffect(idProfesional) {
         viewModel.cargar(idProfesional)
@@ -59,10 +60,19 @@ fun HorariosScreen(
                 showCopiarDialog  = false
                 showBloqueoDialog = false
                 viewModel.resetState()
+                s.mensaje?.let {
+                    snackbarEsError = false
+                    snackbarHostState.showSnackbar(it, withDismissAction = true)
+                }
             }
             is HorariosUiState.Error -> {
-                snackbarHostState.showSnackbar(s.mensaje)
                 viewModel.resetState()
+                snackbarEsError = true
+                snackbarHostState.showSnackbar(
+                    message           = s.mensaje,
+                    withDismissAction = true,
+                    duration          = SnackbarDuration.Long
+                )
             }
             else -> Unit
         }
@@ -129,7 +139,19 @@ fun HorariosScreen(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData             = data,
+                    containerColor           = if (snackbarEsError) MaterialTheme.colorScheme.errorContainer
+                                               else MaterialTheme.colorScheme.inverseSurface,
+                    contentColor             = if (snackbarEsError) MaterialTheme.colorScheme.onErrorContainer
+                                               else MaterialTheme.colorScheme.inverseOnSurface,
+                    dismissActionContentColor = if (snackbarEsError) MaterialTheme.colorScheme.onErrorContainer
+                                               else MaterialTheme.colorScheme.inverseOnSurface
+                )
+            }
+        }
     ) { padding ->
 
         when {

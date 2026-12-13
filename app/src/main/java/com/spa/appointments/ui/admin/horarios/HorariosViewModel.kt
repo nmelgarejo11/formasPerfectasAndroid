@@ -1,5 +1,6 @@
 package com.spa.appointments.ui.admin.horarios
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spa.appointments.core.utils.ApiErrorMapper
@@ -16,7 +17,7 @@ import javax.inject.Inject
 sealed class HorariosUiState {
     object Idle      : HorariosUiState()
     object Loading   : HorariosUiState()
-    object Success   : HorariosUiState()
+    data class Success(val mensaje: String? = null) : HorariosUiState()
     data class Error(val mensaje: String) : HorariosUiState()
     object Forbidden : HorariosUiState()
 }
@@ -143,8 +144,9 @@ class HorariosViewModel @Inject constructor(
                         )
                     }
                 repo.guardarHorario(idProfesional, GuardarHorarioRequest(idSede, items))
-                _uiState.value = HorariosUiState.Success
+                _uiState.value = HorariosUiState.Success("Horario guardado")
             } catch (e: Exception) {
+                Log.e(TAG, "Error al guardar horario de profesional $idProfesional", e)
                 _uiState.value = HorariosUiState.Error(ApiErrorMapper.parsearMensajeError(e))
             }
         }
@@ -159,8 +161,9 @@ class HorariosViewModel @Inject constructor(
                     CopiarHorarioRequest(idProfesionalOrigen, idSede)
                 )
                 cargar(idProfesionalDestino)
-                _uiState.value = HorariosUiState.Success
+                _uiState.value = HorariosUiState.Success("Horario copiado")
             } catch (e: Exception) {
+                Log.e(TAG, "Error al copiar horario", e)
                 _uiState.value = HorariosUiState.Error(ApiErrorMapper.parsearMensajeError(e))
             }
         }
@@ -175,8 +178,9 @@ class HorariosViewModel @Inject constructor(
                 repo.crearBloqueo(idProfesional, BloqueoRequest(fechaInicio, fechaFin, motivo))
                 val bloqueos = repo.getBloqueos(idProfesional)
                 _bloqueos.value = bloqueos
-                _uiState.value = HorariosUiState.Success
+                _uiState.value = HorariosUiState.Success("Bloqueo creado")
             } catch (e: Exception) {
+                Log.e(TAG, "Error al crear bloqueo", e)
                 _uiState.value = HorariosUiState.Error(ApiErrorMapper.parsearMensajeError(e))
             }
         }
@@ -194,6 +198,8 @@ class HorariosViewModel @Inject constructor(
     }
 
     fun resetState() { _uiState.value = HorariosUiState.Idle }
+
+    private companion object { const val TAG = "HorariosVM" }
 
     // ─── Utilidades ───────────────────────────────────────────
 
