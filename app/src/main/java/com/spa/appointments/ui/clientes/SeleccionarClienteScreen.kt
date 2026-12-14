@@ -338,7 +338,7 @@ private fun ClienteSelectItem(cliente: Cliente, onClick: () -> Unit) {
                             tint               = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text  = cliente.telefono,
+                            text  = com.spa.appointments.core.utils.PhoneUtils.paraLista(cliente.telefono),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.spa.appointments.domain.model.ActualizarClienteRequest
 import com.spa.appointments.domain.model.CrearClienteRequest
+import com.spa.appointments.core.utils.PhoneUtils
+import com.spa.appointments.ui.components.SelectorPais
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +51,7 @@ fun ClienteDetalleDialog(
     var nombre      by remember { mutableStateOf("") }
     var apellido    by remember { mutableStateOf("") }
     var telefono    by remember { mutableStateOf("") }
+    var region      by remember { mutableStateOf(PhoneUtils.REGION_DEFAULT) }
     var email       by remember { mutableStateOf("") }
     var initialized by remember { mutableStateOf(false) }
 
@@ -87,7 +90,13 @@ fun ClienteDetalleDialog(
                         apellidoError = null
                     }
 
-                    if (!rTelefono.isNullOrBlank()) telefono = rTelefono
+                    if (!rTelefono.isNullOrBlank()) {
+                        // La voz puede traer código de país: el selector lo toma y el campo queda solo con el número.
+                        val (r, resto) = PhoneUtils.separar(rTelefono, region)
+                        region = r
+                        telefono = resto
+                        telefonoError = null
+                    }
 
                     if (!rEmail.isNullOrBlank()) {
                         email = rEmail
@@ -153,8 +162,11 @@ fun ClienteDetalleDialog(
         val c = (detalleState as ClienteDetalleState.Success).cliente
         nombre   = c.nombre
         apellido = c.apellido
-        telefono = c.telefono ?: ""
+        val (r, resto) = PhoneUtils.paraEditar(c.telefono)
+        region   = r
+        telefono = resto
         email    = c.email    ?: ""
+
         initialized = true
     }
 
@@ -184,8 +196,8 @@ fun ClienteDetalleDialog(
         apellidoError = if (apellido.isBlank()) "Requerido" else null
         telefonoError = if (telefono.isBlank()) {
             "Requerido"
-        } else if (telefono.replace(" ", "").length < 7) {
-            "Teléfono inválido"
+        } else if (!PhoneUtils.esValido(telefono, region)) {
+            "Número inválido para ${PhoneUtils.pais(region).nombre}"
         } else {
             null
         }
@@ -395,11 +407,20 @@ fun ClienteDetalleDialog(
                         OutlinedTextField(
                             value         = telefono,
                             onValueChange = {
-                                telefono = it
                                 telefonoError = null
+                                // Si escribe/pega +código (o 00código): el selector lo toma y el campo queda sin prefijo.
+                                val (r, resto) = PhoneUtils.separar(it, region)
+                                region = r
+                                telefono = resto
                             },
                             label         = { Text("Teléfono *") },
-                            leadingIcon   = { Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.primary) },
+                            leadingIcon   = {
+                                SelectorPais(
+                                    region = region,
+                                    onRegionChange = { region = it; telefonoError = null },
+                                    enabled = !guardando
+                                )
+                            },
                             isError       = telefonoError != null,
                             supportingText = telefonoError?.let { { Text(it) } },
                             modifier      = Modifier.fillMaxWidth(),
@@ -478,7 +499,7 @@ fun ClienteDetalleDialog(
                         onClick = {
                             if (validar()) {
                                 viewModel.estaEscuchandoVoz = false
-                                val telefonoSanitizado = telefono.replace(" ", "").trim()
+                                val telefonoSanitizado = PhoneUtils.normalizar(telefono, region) ?: telefono.trim()
 
                                 val emailSanitizado = email.trim().ifBlank { null }
 

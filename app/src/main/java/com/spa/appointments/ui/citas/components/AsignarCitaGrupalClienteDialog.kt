@@ -117,7 +117,7 @@ fun AsignarCitaGrupalClienteDialog(
                                 )
                                 if (!clienteSeleccionado?.telefono.isNullOrBlank()) {
                                     Text(
-                                        text = clienteSeleccionado?.telefono ?: "",
+                                        text = com.spa.appointments.core.utils.PhoneUtils.paraLista(clienteSeleccionado?.telefono),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -165,7 +165,7 @@ fun AsignarCitaGrupalClienteDialog(
                                     )
                                     if (!cli.telefono.isNullOrBlank()) {
                                         Text(
-                                            text = cli.telefono ?: "",
+                                            text = com.spa.appointments.core.utils.PhoneUtils.paraLista(cli.telefono),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

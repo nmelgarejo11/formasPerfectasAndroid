@@ -373,7 +373,7 @@ private fun ClienteCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = cliente.telefono,
+                            text = com.spa.appointments.core.utils.PhoneUtils.paraLista(cliente.telefono),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

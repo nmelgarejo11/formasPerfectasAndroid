@@ -122,6 +122,9 @@ dependencies {
     // Moshi
     implementation("com.squareup.moshi:moshi-kotlin:1.15.0")
 
+    // Teléfonos internacionales (E.164)
+    implementation("com.googlecode.libphonenumber:libphonenumber:9.0.45")
+
     // Hilt Navigation Compose
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
 

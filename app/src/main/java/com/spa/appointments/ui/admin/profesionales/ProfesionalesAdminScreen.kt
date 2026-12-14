@@ -416,7 +416,7 @@ private fun ProfesionalCard(
                     )
                     if (!prof.telefono.isNullOrBlank()) {
                         Text(
-                            text     = prof.telefono,
+                            text     = com.spa.appointments.core.utils.PhoneUtils.formatoVisual(prof.telefono),
                             style    = MaterialTheme.typography.labelSmall,
                             color    = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp)

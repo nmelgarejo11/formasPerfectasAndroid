@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spa.appointments.core.utils.ApiErrorMapper
+import com.spa.appointments.core.utils.PhoneUtils
 import com.spa.appointments.data.repository.CitasRepository
 import com.spa.appointments.data.repository.ClienteRepository
 import com.spa.appointments.domain.model.AsignarCitaGrupalRequest
@@ -471,24 +472,16 @@ class MisCitasViewModel @Inject constructor(
         }
     }
 
+    // E.164 sin "+" (wa.me). Números sin prefijo internacional se asumen de Colombia.
     private fun formatearTelefonoWhatsApp(rawPhone: String): String {
+        PhoneUtils.normalizar(rawPhone)?.let { return it.removePrefix("+") }
+
+        // Legado: números locales colombianos que libphonenumber no valida (ej. con 0 inicial).
         val digitsOnly = rawPhone.replace(Regex("[^\\d]"), "")
         return when {
-            // Número colombiano de 10 dígitos que inicia con 3 (ej. 3204318493 -> 573204318493)
-            digitsOnly.length == 10 && digitsOnly.startsWith("3") -> "57$digitsOnly"
-
-            // Número de 10 dígitos que inicia con 0 (ej. 03204318493 -> 573204318493)
             digitsOnly.length == 10 && digitsOnly.startsWith("0") -> "57${digitsOnly.substring(1)}"
-
-            // Número de 11 dígitos que inicia con 03 (ej. 03204318493 -> 573204318493)
             digitsOnly.length == 11 && digitsOnly.startsWith("03") -> "57${digitsOnly.substring(1)}"
-
-            // Ya tiene código de país Colombia (12 dígitos iniciando con 57)
-            digitsOnly.length == 12 && digitsOnly.startsWith("57") -> digitsOnly
-
-            // Caso por defecto
-            digitsOnly.isNotBlank() -> digitsOnly
-            else -> ""
+            else -> digitsOnly
         }
     }
 

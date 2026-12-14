@@ -242,7 +242,7 @@ fun RegistrarCitaPasadaDialog(
                                     )
                                     if (!clienteSeleccionado!!.telefono.isNullOrBlank()) {
                                         Text(
-                                            text = clienteSeleccionado!!.telefono ?: "",
+                                            text = com.spa.appointments.core.utils.PhoneUtils.paraLista(clienteSeleccionado!!.telefono),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -308,7 +308,7 @@ fun RegistrarCitaPasadaDialog(
                                             )
                                             if (!cli.telefono.isNullOrBlank()) {
                                                 Text(
-                                                    text = cli.telefono ?: "",
+                                                    text = com.spa.appointments.core.utils.PhoneUtils.paraLista(cli.telefono),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )

@@ -3,6 +3,7 @@ package com.spa.appointments.ui.clientes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spa.appointments.core.utils.ApiErrorMapper
+import com.spa.appointments.core.utils.PhoneUtils
 import com.spa.appointments.data.repository.ClienteRepository
 import com.spa.appointments.domain.model.Cliente
 import com.spa.appointments.domain.model.CrearClienteRequest
@@ -145,11 +146,11 @@ class SeleccionarClienteViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = SeleccionarClienteUiState.Creando
             try {
-                val telefonoSanitizado = telefono?.replace(" ", "")?.trim()
-                if (!telefonoSanitizado.isNullOrBlank()) {
-                    val existentes = repo.buscarClientes(busqueda = telefonoSanitizado)
+                val claveNueva = PhoneUtils.clave(telefono)
+                if (claveNueva.isNotBlank()) {
+                    val existentes = repo.buscarClientes(busqueda = PhoneUtils.terminoBusqueda(telefono))
                     val yaExiste = existentes.any { cliente ->
-                        cliente.telefono?.replace(" ", "")?.trim() == telefonoSanitizado
+                        PhoneUtils.clave(cliente.telefono) == claveNueva
                     }
                     if (yaExiste) {
                         _uiState.value = SeleccionarClienteUiState.Error("El Cliente ya se encuentra registrado")
@@ -161,7 +162,8 @@ class SeleccionarClienteViewModel @Inject constructor(
                     CrearClienteRequest(
                         nombre   = nombre,
                         apellido = apellido,
-                        telefono = telefono.takeIf { !it.isNullOrBlank() },
+                        telefono = telefono.takeIf { !it.isNullOrBlank() }
+                            ?.let { PhoneUtils.normalizar(it) ?: it.trim() },
                         email    = email.takeIf    { !it.isNullOrBlank() }
                     )
                 )

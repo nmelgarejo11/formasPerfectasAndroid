@@ -177,7 +177,7 @@ fun ResponsableGrupalScreen(
                                         )
                                         Spacer(Modifier.width(4.dp))
                                         Text(
-                                            text = c.telefono,
+                                            text = com.spa.appointments.core.utils.PhoneUtils.paraLista(c.telefono),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -273,7 +273,7 @@ fun ResponsableGrupalScreen(
                                                         )
                                                         if (!item.telefono.isNullOrBlank()) {
                                                             Text(
-                                                                text = item.telefono,
+                                                                text = com.spa.appointments.core.utils.PhoneUtils.paraLista(item.telefono),
                                                                 style = MaterialTheme.typography.labelSmall,
                                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                                             )

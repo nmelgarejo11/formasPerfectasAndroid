@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spa.appointments.core.utils.ApiErrorMapper
+import com.spa.appointments.core.utils.PhoneUtils
 import com.spa.appointments.data.repository.ClienteRepository
 import com.spa.appointments.domain.model.ActualizarClienteRequest
 import com.spa.appointments.domain.model.Cliente
@@ -196,15 +197,15 @@ class ClientesViewModel @Inject constructor(
         viewModelScope.launch {
             _actionState.value = ClienteActionState.Loading
 
-            val telefonoSanitizado = request.telefono?.replace(" ", "")?.trim()
-            if (!telefonoSanitizado.isNullOrBlank()) {
+            val claveNueva = PhoneUtils.clave(request.telefono)
+            if (claveNueva.isNotBlank()) {
+                // Se busca por el número nacional para encontrar también registros antiguos sin código de país.
                 val busquedaExistente = runCatching {
-                    repository.buscarClientes(busqueda = telefonoSanitizado)
+                    repository.buscarClientes(busqueda = PhoneUtils.terminoBusqueda(request.telefono))
                 }.getOrDefault(emptyList())
 
                 val yaExiste = busquedaExistente.any { cliente ->
-                    val telCliente = cliente.telefono?.replace(" ", "")?.trim()
-                    telCliente == telefonoSanitizado
+                    PhoneUtils.clave(cliente.telefono) == claveNueva
                 }
 
                 if (yaExiste) {

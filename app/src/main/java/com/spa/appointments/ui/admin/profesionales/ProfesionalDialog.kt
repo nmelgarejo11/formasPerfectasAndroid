@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.spa.appointments.core.utils.PhoneUtils
+import com.spa.appointments.ui.components.SelectorPais
 import com.spa.appointments.domain.model.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,7 +40,9 @@ fun ProfesionalDialog(
 ) {
     var nombre          by remember(profesional) { mutableStateOf(profesional?.nombre   ?: "") }
     var apellido        by remember(profesional) { mutableStateOf(profesional?.apellido ?: "") }
-    var telefono        by remember(profesional) { mutableStateOf(profesional?.telefono ?: "") }
+    val telefonoInicial = remember(profesional) { PhoneUtils.paraEditar(profesional?.telefono) }
+    var telefono        by remember(profesional) { mutableStateOf(telefonoInicial.second) }
+    var region          by remember(profesional) { mutableStateOf(telefonoInicial.first) }
     var email           by remember(profesional) { mutableStateOf(profesional?.email    ?: "") }
     var color           by remember(profesional) { mutableStateOf(profesional?.color    ?: "#2196F3") }
     var identificacion  by remember(profesional) { mutableStateOf(profesional?.identificacion ?: "") }
@@ -60,7 +64,9 @@ fun ProfesionalDialog(
     var tipoCuentaSeleccionado by remember(profesional) { mutableStateOf(tipoCuentaInicial) }
     var expandedTipoCuenta by remember { mutableStateOf(false) }
 
-    val esValido = nombre.isNotBlank() && apellido.isNotBlank() && cargoSeleccionado != null
+    // Teléfono opcional; si se escribe debe ser válido para el país elegido.
+    val telefonoInvalido = telefono.isNotBlank() && !PhoneUtils.esValido(telefono, region)
+    val esValido = nombre.isNotBlank() && apellido.isNotBlank() && cargoSeleccionado != null && !telefonoInvalido
     val esNuevo  = profesional == null
 
     BasicAlertDialog(onDismissRequest = { if (!guardando) onDismiss() }) {
@@ -231,9 +237,24 @@ fun ProfesionalDialog(
                     // Teléfono
                     OutlinedTextField(
                         value = telefono,
-                        onValueChange = { telefono = it },
+                        onValueChange = {
+                            // Si escribe/pega +código (o 00código): el selector lo toma y el campo queda sin prefijo.
+                            val (r, resto) = PhoneUtils.separar(it, region)
+                            region = r
+                            telefono = resto
+                        },
                         label = { Text("Teléfono") },
-                        leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                        leadingIcon = {
+                            SelectorPais(
+                                region = region,
+                                onRegionChange = { region = it },
+                                enabled = !guardando
+                            )
+                        },
+                        isError = telefonoInvalido,
+                        supportingText = if (telefonoInvalido) {
+                            { Text("Número inválido para ${PhoneUtils.pais(region).nombre}") }
+                        } else null,
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -457,7 +478,8 @@ fun ProfesionalDialog(
                                     idCargo         = cargoSeleccionado!!.id,
                                     nombre          = nombre.trim(),
                                     apellido        = apellido.trim(),
-                                    telefono        = telefono.trim().ifBlank { null },
+                                    telefono        = telefono.trim().ifBlank { null }
+                                        ?.let { PhoneUtils.normalizar(it, region) ?: it },
                                     email           = email.trim().ifBlank { null },
                                     color           = color.trim().ifBlank { null },
                                     idTipoDocumento = tipoDocSeleccionado?.id,
